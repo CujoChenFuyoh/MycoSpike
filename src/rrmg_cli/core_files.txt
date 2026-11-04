@@ -1,5 +1,6 @@
 VERSION
 README.md
+README.zh-CN.md
 CHANGELOG.md
 environment.yml
 .gitattributes

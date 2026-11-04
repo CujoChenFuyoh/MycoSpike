@@ -30,7 +30,7 @@ def main():
         names = z.namelist()
         assert any(n.endswith("_workflow/rrmg_run_local.sh") for n in names)
         assert any(n.endswith("_workflow/docs/INSTALL.zh-CN.md") for n in names)
-        figure_assets = ("runbook.sh", "RUNBOOK_FIGURES_README.txt", "rrmg_windows_r.sh",
+        figure_assets = ("README.zh-CN.md", "runbook.sh", "RUNBOOK_FIGURES_README.txt", "rrmg_windows_r.sh",
                          "rrmg_plot_all_windows.ps1", "rrmg_collect_figure_data.py",
                          "rrmg_collect_figure_data.sh",
                          "rrmg_plot_common.R", "rrmg_plot_preview.R", "rrmg_plot_alignment.R",
