@@ -39,6 +39,8 @@ rrmg_step3b_vamb_binning.sh
 rrmg_step4_5_supplementary_downstream.sh
 rrmg_step4_reads_to_gene_depth.sh
 rrmg_step5_afum_target_reads_genome_cov.sh
+rrmg_genome_coverage.py
+docs/STEP5_GENOME_COVERAGE.zh-CN.md
 rrmg_collect_map_results.py
 rrmg_collect_reads_to_gene_depth.py
 rrmg_collect_afum_genome_cov.py

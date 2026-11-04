@@ -12,7 +12,7 @@ Usage:
 Purpose:
   Run both supplementary downstream checks for one RRMG permutation row:
     A. spiked metagenome and target-only reads -> target gene, with per-base depth
-    B. target-only simulated Afum reads -> Afum genome, with genome-wide coverage
+    B. target-only and mixed-QC Afum-genome mappings, with independent coverage
 
 This wrapper calls the existing working scripts:
   rrmg_step4_reads_to_gene_depth.sh
@@ -25,7 +25,7 @@ Options:
   --root DIR                     permutation root, default temp/rrmg_permutation
 
   --skip-read-to-gene            skip spiked metagenome reads -> target gene
-  --skip-target-genome           skip target-only reads -> Afum genome
+  --skip-target-genome           skip Step5 whole-genome mapping of both read sets
 
   --raw                          Step4: use raw merged reads instead of QC reads
   --skip-target-only-gene        Step4: skip target-only reads -> target gene
@@ -153,11 +153,11 @@ if [[ "$SKIP_TARGET_GENOME" -eq 0 ]]; then
   [[ "$REMOVE_TARGET_GENOME_BAM" -eq 1 ]] && CMD+=(--remove-bam)
   [[ "$FORCE" -eq 1 ]] && CMD+=(--force)
 
-  echo "[RUN-B] target-only Afum reads -> Afum genome"
+  echo "[RUN-B] Step5 target-only and mixed-QC reads -> Afum genome (STEP5_READ_SET=${STEP5_READ_SET:-both})"
   printf ' %q' "${CMD[@]}"; echo
   "${CMD[@]}"
 else
-  echo "[SKIP-B] target-only genome coverage skipped"
+  echo "[SKIP-B] Step5 whole-genome coverage skipped"
 fi
 
 echo "++++++++++++++++++++++++++++++++++++++++"

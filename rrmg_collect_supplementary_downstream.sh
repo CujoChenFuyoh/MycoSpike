@@ -30,6 +30,15 @@ python3 "$SCRIPT_DIR/rrmg_collect_afum_genome_cov.py" \
   --root "$ROOT" \
   --out result/rrmg_afum_target_reads_genome_coverage_summary.tsv
 
+# Backward compatible with projects completed before the mixed-genome branch.
+# A partial cohort remains partial; the full figure-data collector rejects it.
+if compgen -G "$ROOT/*/mixed_readmap/afum_mixed_reads_to_genome.summary.tsv" >/dev/null; then
+  python3 "$SCRIPT_DIR/rrmg_collect_afum_genome_cov.py" --root "$ROOT" --read-set mixed \
+    --out result/rrmg_afum_mixed_reads_genome_coverage_summary.tsv
+else
+  echo '[NOTE] No mixed-QC genome summaries yet; no mixed-genome zero values inferred.'
+fi
+
 echo "[DONE] Supplementary downstream summaries:"
 echo "  result/rrmg_reads_to_gene_depth_summary.tsv"
 echo "  result/rrmg_target_only_reads_to_gene_depth_summary.tsv"

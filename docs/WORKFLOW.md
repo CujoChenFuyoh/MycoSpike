@@ -13,7 +13,7 @@
 | Step2 | `rrmg_step2_make_target_and_merge.sh` | Plan, background index/FASTQ, target genome | Exact mixed pairs, retained target pairs, generation audit |
 | Step3 | `rrmg_step3_downstream_analysis.sh` | Mixed reads, gene FASTA | fastp QC, metaSPAdes contigs, contig-to-gene summary and cs/cg PAF |
 | Step4 | `rrmg_step4_reads_to_gene_depth.sh` | Mixed-QC reads, retained target-only reads, gene FASTA | Independent BAM, depth, summary, PAF.gz and raw/Q20 base counts for both read sets |
-| Step5 (optional) | `rrmg_step5_afum_target_reads_genome_cov.sh` | Target-only reads, genome | Genome coverage and optional windows |
+| Step5 (optional) | `rrmg_step5_afum_target_reads_genome_cov.sh` | Target-only reads, mixed QC reads, genome | Independent whole-genome coverage summaries/BAMs and optional windows |
 | Step45 | `rrmg_step4_5_supplementary_downstream.sh` | Step4/5 inputs | Both analyses; individual steps skip the other branch |
 | Step3b (optional) | `rrmg_step3b_vamb_binning.sh` | QC reads, contigs, target reference | VAMB bins and recovery metrics |
 | Collect | `rrmg_collect_*.py` | Existing outputs and plan | Merged TSVs |
@@ -38,15 +38,17 @@ before downstream outputs are reused.
 - Figure-data collection reuses Step3's contig PAF and applies the same
   MAPQ>=20 filter used by the Step3 breadth summary before local display.
 - Target-only-to-gene alignment controls describe the simulated target source.
-  Step5 aligns that source to the whole genome and answers a different question.
+  Step5 independently aligns that source and mixed QC reads to the whole genome;
+  these outputs answer whole-genome audit questions, not gene-specific variant calls.
 - The empty VCF / `VarN=0` in Step3 is a legacy placeholder for variant analysis
   that was not performed. Reference-site labels likewise show annotation/coverage.
 
 ## Mapping work and reuse
 
 With complete gene mapping, each run invokes minimap2 five times: Step3=1,
-Step4 mixed reads=2 and Step4 target-only reads=2. Step5 adds one whole-genome
-call; optional species mapping/VAMB add other work. Figure-data collection adds
+Step4 mixed reads=2 and Step4 target-only reads=2. Step5 adds two whole-genome
+calls on a fresh run (one per read population); compatible results skip independently.
+Optional species mapping/VAMB add other work. Figure-data collection adds
 no minimap2 or samtools call.
 
 Step4 adds four lightweight BAM pileups (raw/Q20 for each source), not four new
@@ -73,6 +75,8 @@ existing contigs. `--force` deliberately replaces selected stage outputs.
 
 Keep references and parameters fixed in an existing analysis. Current generation
 checks are useful but do not fingerprint every changed reference or parameter.
+Step5's new branches have stronger fingerprints and preserve explicitly labelled
+legacy target-only reuse; see [Step5 genome coverage](STEP5_GENOME_COVERAGE.zh-CN.md).
 For changed inputs, use an isolated project or explicitly verified rebuild;
 do not treat an old completion marker as a reference-change audit.
 

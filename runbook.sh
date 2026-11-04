@@ -269,14 +269,17 @@ bash "$CODE/rrmg_submit.sh" step4 1-2 -t 4 --jobs 1
 # bash "$CODE/rrmg_backfill_cyp51a_evidence.sh" -w "$WD" -r all -t 4
 
 
-# ===== 10. Step5：target-only reads → Af293 genome coverage =====
+# ===== 10. Step5：target-only 与 mixed QC reads → Af293 genome coverage =====
 # 设置参数（线程直接写在下面命令；无需编辑 config）：
 #   -t 4 / --threads 4                # 每个样品的 minimap2/samtools 线程数
 #   TARGET_GENOME="ref/Afum_Af293.fasta"  # 相对 WD 或绝对路径
 #   STEP45_MAKE_BINS=1                   # 生成固定窗口 coverage 表
 #   STEP45_BIN_SIZE=10000                # coverage 窗口大小（bp），不是 MAG bin
 # Step5 没有可靠的程序总内存参数，因此不接受 -m；PBS mem 在作业脚本中按服务器设置。
-# Step5 必须有 STEP2_KEEP_TARGET_READS=1 生成的 target-only 双端 reads。
+# 新 target-only 分支需要 Step2 保留的 reads；mixed 分支只读取现有 Step3 QC。
+# 默认 STEP5_READ_SET=both；在 config 设 mixed 可只补 mixed-genome，target-only 只跑原分支。
+# 不加 --force：各分支独立跳过完整结果，不重跑 Step2、fastp、assembly 或 Step4。
+# 原结果保持 target_readmap/；新结果写 mixed_readmap/，collect 后在 figure_data/mixed_genome/。
 # 提交范围和 --jobs 规则与 Step2 相同；提高 jobs 时 CPU、内存和磁盘 I/O 同时增加。
 bash "$CODE/rrmg_submit.sh" step5 1-2 -t 4 --jobs 1
 # step45 1-2 可代替上面两步，但本手册拆开以便定位失败位置。

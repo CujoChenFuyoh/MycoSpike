@@ -81,7 +81,7 @@ bash "$PIPELINE_DIR/rrmg_collect_figure_data.sh" \
 对应depth，不重新运行比对。下载完整 `figure_data/` 后在Windows运行仓库中的
 `rrmg_plot_all_windows.ps1`；仅重画图不需要服务器分析文件。
 
-Step5测量target-only reads对**整个基因组**的覆盖，不能替代target-only→gene的PAF。
+Step5分别测量target-only和mixed QC reads对**整个基因组**的覆盖，不能替代Step4的gene PAF。
 它对仅做基因检出是可选的，但“汇总全部绘图输入”需要其summary和coverage bins，
 所以上述完整绘图示例包含Step5。
 

@@ -36,6 +36,7 @@ def main():
                          "rrmg_plot_common.R", "rrmg_plot_preview.R", "rrmg_plot_alignment.R",
                          "rrmg_prepare_alignment_inputs.py", "rrmg_gene_evidence.py",
                          "rrmg_pileup_base_counts.py", "rrmg_backfill_cyp51a_evidence.sh",
+                         "rrmg_genome_coverage.py", "docs/STEP5_GENOME_COVERAGE.zh-CN.md",
                          "docs/BASE_EVIDENCE.md")
         for asset in figure_assets:
             assert "rrmg_cli/_workflow/" + asset in names, "Missing figure asset: " + asset

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Step5 adds independent mixed-QC reads to target whole-genome mapping, preserving
+  compatible legacy target-only summaries and existing gene/AFR outputs.
+- New genome branches use staged writes, locks and input/reference/tool fingerprints;
+  valid results skip independently without repeating mapping.
+- Collect mixed whole-genome summaries separately under figure_data/mixed_genome.
+
 ## 0.3.4 — 2026-10-30
 
 - Add independently resumable contig cs/cg PAF and raw/Q20 base counts for both

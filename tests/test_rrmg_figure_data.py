@@ -2,6 +2,7 @@
 
 import csv
 import gzip
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -110,6 +111,29 @@ class FigureDataTests(unittest.TestCase):
     def test_missing_sample_fails_without_partial_output(self):
         (self.wd / "temp/rrmg_permutation/run2/readmap/target_only_reads_to_GENE.depth.tsv").unlink()
         self.run_collector(ok=False)
+        self.assertFalse((self.wd / "figure_data").exists())
+
+    def test_mixed_genome_is_collected_separately(self):
+        data = [{"RunID": f"run{i}", "ObservedMeanDepth": "0.75"} for i in (1, 2)]
+        write_tsv(self.wd / "result/rrmg_afum_mixed_reads_genome_coverage_summary.tsv", data)
+        for row in data:
+            run = self.wd / "temp/rrmg_permutation" / row["RunID"]
+            path = run / "mixed_readmap/afum_mixed_reads_to_genome.summary.tsv"
+            write_tsv(path, [row])
+            write_tsv(run / "design/read_mix_audit.tsv", [{"key": "mix_generation_id", "value": "a"*32}])
+            path.with_name("afum_mixed_reads_to_genome.complete.json").write_text(json.dumps({
+                "signature": {"branch": "mixed", "generation": "a"*32},
+                "outputs": {".summary.tsv": hashlib.sha256(path.read_bytes()).hexdigest()}}))
+        self.run_collector()
+        out = self.wd / "figure_data"
+        self.assertTrue((out / "mixed_genome/rrmg_afum_mixed_reads_genome_coverage_summary.tsv").is_file())
+        self.assertEqual(json.loads((out / "COMPLETE.json").read_text())["mixed_genome_sample_count"], 2)
+
+    def test_partial_mixed_genome_is_not_zero_filled(self):
+        write_tsv(self.wd / "temp/rrmg_permutation/run1/mixed_readmap/afum_mixed_reads_to_genome.summary.tsv",
+                  [{"RunID": "run1", "ObservedMeanDepth": "0.75"}])
+        result = self.run_collector(ok=False)
+        self.assertIn("Incomplete mixed-QC genome mapping", result.stderr)
         self.assertFalse((self.wd / "figure_data").exists())
 
     @unittest.skipUnless(os.name != "nt", "Bash collector orchestration is tested on Linux")

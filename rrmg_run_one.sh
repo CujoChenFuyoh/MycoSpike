@@ -89,6 +89,7 @@ case "$STEP" in
     export THREADS="${RRMG_THREADS_OVERRIDE:-${STEP45_THREADS:-4}}" MINIMAP2_BIN="${MINIMAP2_BIN:-minimap2}" SAMTOOLS_BIN="${SAMTOOLS_BIN:-samtools}"
     export READS_TO_GENE_SCRIPT="$PIPELINE_DIR/rrmg_step4_reads_to_gene_depth.sh"
     export TARGET_GENOME_COV_SCRIPT="$PIPELINE_DIR/rrmg_step5_afum_target_reads_genome_cov.sh"
+    export STEP5_READ_SET="${STEP5_READ_SET:-both}"
     ARGS=("$PLAN" "$ROW" -w "$WD" -gene "$GENE_REF" --target-genome "$TARGET_GENOME")
     [[ "$STEP" == step4 ]] && ARGS+=(--skip-target-genome)
     [[ "$STEP" == step5 ]] && ARGS+=(--skip-read-to-gene)

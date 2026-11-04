@@ -12,6 +12,7 @@ import uuid
 from pathlib import Path
 
 from rrmg_prepare_alignment_inputs import build_alignment_bundle, input_file
+from rrmg_collect_afum_genome_cov import validated_mixed_row
 
 
 OUTPUT_MARKER = ".rrmg_figure_data.json"
@@ -163,7 +164,25 @@ def main():
         "read_to_gene/rrmg_target_only_reads_to_gene_depth_summary.tsv": wd / "result/rrmg_target_only_reads_to_gene_depth_summary.tsv",
         "target_genome/rrmg_afum_target_reads_genome_coverage_summary.tsv": wd / "result/rrmg_afum_target_reads_genome_coverage_summary.tsv",
     }
+    mixed_summary = wd / "result/rrmg_afum_mixed_reads_genome_coverage_summary.tsv"
+    mixed_sources = list(root.glob("*/mixed_readmap/afum_mixed_reads_to_genome.summary.tsv"))
+    if mixed_sources or mixed_summary.is_file():
+        # Keep old bundles collectable, but do not accept an incomplete new cohort.
+        expected_mixed = {root / r["run_id"] / "mixed_readmap/afum_mixed_reads_to_genome.summary.tsv"
+                          for r in plan}
+        if not expected_mixed.issubset(set(mixed_sources)):
+            parser.error("Incomplete mixed-QC genome mapping; finish Step5 for the selected plan first")
+        summaries["mixed_genome/rrmg_afum_mixed_reads_genome_coverage_summary.tsv"] = mixed_summary
     checked = {relative: exact_summary(path, expected_ids) for relative, path in summaries.items()}
+    if mixed_sources:
+        try:
+            per_run = {r["run_id"]: validated_mixed_row(root / r["run_id"] /
+                       "mixed_readmap/afum_mixed_reads_to_genome.summary.tsv") for r in plan}
+            for row in checked["mixed_genome/rrmg_afum_mixed_reads_genome_coverage_summary.tsv"]:
+                if row != per_run[row["RunID"]]:
+                    parser.error("Mixed genome merged table is stale; rerun rrmg_collect_supplementary_downstream.sh")
+        except (ValueError, OSError, KeyError) as exc:
+            parser.error(str(exc))
 
     try:
         check_output(out)
@@ -193,12 +212,25 @@ def main():
                 destination.parent.mkdir(parents=True)
                 shutil.copy2(source, destination)
 
+            if mixed_sources:
+                for row in plan:
+                    plot_id = "row_" + str(int(row["run_index"])).zfill(5)
+                    directory = root / row["run_id"] / "mixed_readmap"
+                    # Summary is mandatory; bins are optional when --make-bins was not requested.
+                    for suffix in ("bins.tsv", "complete.json", "coverage.tsv"):
+                        source = directory / ("afum_mixed_reads_to_genome." + suffix)
+                        if source.is_file():
+                            destination = stage / "mixed_genome" / plot_id / source.name
+                            destination.parent.mkdir(parents=True, exist_ok=True)
+                            shutil.copy2(source, destination)
+
             files = build_manifest(stage)
             write_tsv(stage / "FILE_MANIFEST.tsv", files, ["relative_path", "bytes", "sha256"])
             manifest_sha256 = digest(stage / "FILE_MANIFEST.tsv")
             complete = {
                 "kind": "rrmg_figure_data",
                 "sample_count": len(plan),
+                "mixed_genome_sample_count": len(plan) if mixed_sources else 0,
                 "alignment_sample_count": run_count,
                 "base_evidence_complete": json.loads((alignment_out / "COMPLETE.json").read_text())["base_evidence_complete"],
                 "validated_site_count": site_count,

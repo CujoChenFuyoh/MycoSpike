@@ -16,6 +16,7 @@ include rrmg_step3_downstream_analysis.sh
 include rrmg_step3b_vamb_binning.sh
 include rrmg_step4_5_supplementary_downstream.sh
 include rrmg_step4_reads_to_gene_depth.sh rrmg_step5_afum_target_reads_genome_cov.sh
+include rrmg_genome_coverage.py
 include rrmg_collect_map_results.py rrmg_collect_reads_to_gene_depth.py rrmg_collect_afum_genome_cov.py
 include rrmg_collect_vamb_results.py rrmg_collect_supplementary_downstream.sh
 include rrmg_collect_figure_data.py rrmg_collect_figure_data.sh

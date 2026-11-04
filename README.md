@@ -50,8 +50,11 @@ rrmg run step5 1-2 -t 4 --jobs 1
 Step3 includes fastp QC, metaSPAdes and contig-to-gene mapping. Step4 maps both
 mixed metagenome QC reads and retained target-only reads to the target gene,
 retaining PAF, per-base depth and raw/Q20 A/C/G/T evidence for both read sets.
-Step3 also adds a separate base-resolved contig `cs/cg` PAF. Step5 remains the
-separate target-only-read to whole-genome coverage analysis.
+Step3 also adds a separate base-resolved contig `cs/cg` PAF. Step5 independently
+maps synthetic target-only reads and mixed metagenome QC reads to the whole
+target genome. Existing compatible target-only results are preserved; the new
+mixed branch has its own directory, summary and completion fingerprint.
+See [Step5 outputs and resume](docs/STEP5_GENOME_COVERAGE.zh-CN.md).
 
 `rrmg run` executes inside the current allocation and never submits jobs.
 `--jobs` controls concurrent rows; `-t` and `-m` apply per row. Put the same
