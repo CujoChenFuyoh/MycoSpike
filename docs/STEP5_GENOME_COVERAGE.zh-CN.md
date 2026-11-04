@@ -27,6 +27,40 @@ Step5 不做模拟、QC、组装或 CYP51A 重比对。默认依次运行两个�
 
 ## 正常续跑
 
+### 使用 GitHub 安装版（0.3.5 起）
+
+仅更新本机 ZIP 不会改变服务器上已经安装的 rrmg。先在分析环境中安装云端新版：
+
+```bash
+conda activate fungamr_meta
+python -m pip install --upgrade --no-deps \
+  "git+https://github.com/CujoChenFuyoh/rrmg-fungal-spikein.git@main"
+hash -r
+rrmg --version                          # 应为 rrmg 0.3.5 或更新版本
+rrmg path                               # 当前安装包中的核心脚本目录
+rrmg script rrmg_genome_coverage.py -- --help
+```
+
+已有项目不要重新 `rrmg init`。检查 `$WD/rrmg_config.sh`：`rrmg run` 实际使用其中的
+`PIPELINE_DIR`，不自动切换旧快照。若要运行安装版，将该变量改为上面 `rrmg path`
+打印的**绝对目录**，并确认 `STEP5_READ_SET="both"`、`STEP45_FORCE=0`。
+不要把安装包目录写为 WD；WD 仍是存放现有 input/temp/result 的原工作目录。
+
+```bash
+export WD=/path/to/SpikeIN
+export RRMG_CONFIG="$WD/rrmg_config.sh"
+cd "$WD"
+rrmg run step5 --config "$RRMG_CONFIG" -t 8 --jobs 1 --dry-run
+rrmg run step5 --config "$RRMG_CONFIG" -t 8 --jobs 1
+rrmg script rrmg_collect_figure_data.sh -- \
+  --wd "$WD" --gene "$WD/ref/CYP51A_wt.fasta"
+```
+
+新 mixed-genome 汇总在 `figure_data/mixed_genome/`；旧 target-only 汇总仍在
+`figure_data/target_genome/`。安装、运行和收集均不自动提交 PBS，也不改写已有配置。
+
+### 使用源码目录
+
 在 compute allocation 或本地分析环境内运行，无需重新生成 reads：
 
 ```bash

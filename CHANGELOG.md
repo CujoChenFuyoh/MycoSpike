@@ -1,12 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.3.5 — 2026-11-04
 
 - Step5 adds independent mixed-QC reads to target whole-genome mapping, preserving
   compatible legacy target-only summaries and existing gene/AFR outputs.
 - New genome branches use staged writes, locks and input/reference/tool fingerprints;
   valid results skip independently without repeating mapping.
 - Collect mixed whole-genome summaries separately under figure_data/mixed_genome.
+- Include the new Python helper and Step5 guide in both wheel and source packages.
+  Document installed-core selection for existing projects with older config snapshots.
 
 ## 0.3.4 — 2026-10-30
 

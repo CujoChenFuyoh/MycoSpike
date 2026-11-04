@@ -94,6 +94,9 @@ def main():
         run("init", "--workdir", root / "snapshot project")
         assert (root / "snapshot project/.rrmg" / ("core-" + expected) / "rrmg_core_manifest.json").is_file()
         assert "usage" in run("script", "rrmg_make_plan.py", "--", "--help").lower()
+        assert "--read-set" in run("script", "rrmg_genome_coverage.py", "--", "--help")
+        if os.name != "nt":
+            assert "--read-set" in run("script", "rrmg_step5_afum_target_reads_genome_cov.sh", "--", "--help")
         # Collectors must reject missing results, not produce an empty success.
         # Test this on Windows as well, rather than hiding it in the Linux branch.
         run_root = wd / "temp/rrmg_permutation"

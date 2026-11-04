@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RRMG 0.3.4 本地 Ubuntu/WSL 逐段运行手册
+# RRMG 0.3.5 本地 Ubuntu/WSL 逐段运行手册
 # ------------------------------------------------------------
 # 用法：在编辑器打开本文件，按编号依次复制到同一个 Ubuntu Bash 终端。
 # 带反斜杠的多行命令、if/fi、Python heredoc 必须作为一个完整块执行。
@@ -161,7 +161,7 @@ cp -- "$CODE/VERSION" "$WD/result/workflow_VERSION.txt"
 git -C "$CODE" rev-parse HEAD > "$WD/result/workflow_commit.txt"
 git -C "$CODE" status --short > "$WD/result/workflow_status.txt"
 # 本地未提交修改不会由 commit SHA 代表，因此另存实际核心脚本快照。
-rrmg export "$WD/code_snapshot_0.3.4"
+rrmg export "$WD/code_snapshot_0.3.5"
 
 
 # ===== 5. 生成测试 plan 和背景设计（只做一次） =====

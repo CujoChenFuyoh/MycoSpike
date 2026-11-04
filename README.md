@@ -1,6 +1,6 @@
 # RRMG fungal spike-in workflow
 
-Version `0.3.4`; release notes are in [CHANGELOG.md](CHANGELOG.md).
+Version `0.3.5`; release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 RRMG evaluates target-gene recovery across metagenomic background, target
 read fraction, sequencing depth and random-seed combinations. It generates
