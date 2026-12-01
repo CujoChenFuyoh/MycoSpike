@@ -12,12 +12,12 @@ then run on a compute node (or a local machine with the required files):
 
 ```bash
 conda activate fungamr_meta
-CODE=/path/to/rrmg-fungal-spikein
+CODE=/path/to/MycoSpike
 WD=/path/to/SpikeIN
-bash "$CODE/rrmg_backfill_cyp51a_evidence.sh" -w "$WD" -r 44 -t 4
-bash "$CODE/rrmg_backfill_cyp51a_evidence.sh" -w "$WD" -r all -t 8
+mycospike backfill -w "$WD" -r 44 -t 4
+mycospike backfill -w "$WD" -r all -t 8
 column -t -s $'\t' "$WD/result/CYP51A_evidence_backfill_status.tsv" | head
-bash "$CODE/rrmg_collect_figure_data.sh" --wd "$WD" \
+mycospike collect --wd "$WD" \
   --gene "$WD/ref/CYP51A_wt.fasta" --require-base-evidence
 ```
 

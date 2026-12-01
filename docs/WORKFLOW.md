@@ -4,22 +4,22 @@
 
 | Stage | Script | Input | Principal output |
 | --- | --- | --- | --- |
-| Manifest | `rrmg_prepare_manifest.py` | Taxon abundance table | Six-column manifest |
-| Download | `rrmg_download_genomes.sh` | Manifest taxids | FASTA, updated manifest, failure list |
-| Compatibility check | `rrmg_test_randomreadsmg_genomes.sh` | FASTA, manifest, BBMap | Tested manifest and logs |
-| Plan | `rrmg_make_plan.py` | Tested manifest, target, abundance/depth/seeds | Stable `run_index` / `run_id` table |
-| Background design | `rrmg_make_background_plan.py` | Plan, manifests, FASTA | Shared background plan/index/designs |
-| Step1 | `rrmg_step1_make_background_reads.sh` | Background designs | Paired background FASTQ and pair-count audit |
-| Step2 | `rrmg_step2_make_target_and_merge.sh` | Plan, background index/FASTQ, target genome | Exact mixed pairs, retained target pairs, generation audit |
-| Step3 | `rrmg_step3_downstream_analysis.sh` | Mixed reads, gene FASTA | fastp QC, metaSPAdes contigs, contig-to-gene summary and cs/cg PAF |
-| Step4 | `rrmg_step4_reads_to_gene_depth.sh` | Mixed-QC reads, retained target-only reads, gene FASTA | Independent BAM, depth, summary, PAF.gz and raw/Q20 base counts for both read sets |
-| Step5 (optional) | `rrmg_step5_afum_target_reads_genome_cov.sh` | Target-only reads, mixed QC reads, genome | Independent whole-genome coverage summaries/BAMs and optional windows |
-| Step45 | `rrmg_step4_5_supplementary_downstream.sh` | Step4/5 inputs | Both analyses; individual steps skip the other branch |
-| Step3b (optional) | `rrmg_step3b_vamb_binning.sh` | QC reads, contigs, target reference | VAMB bins and recovery metrics |
-| Collect | `rrmg_collect_*.py` | Existing outputs and plan | Merged TSVs |
-| Summary figures | `rrmg_plot_preview.R` | Plan, summaries, per-base depths | Summary figures, source tables, missingness audit |
-| Figure-data collection | `rrmg_collect_figure_data.sh` | Completed Step3-5 outputs, plan, gene | Portable summaries, three PAF sources, depths, bins, manifests and `COMPLETE.json` |
-| Alignment figures | `rrmg_plot_alignment.R` | Complete alignment inputs | Contig/read blocks, depths and optional reference-site coverage |
+| Manifest | `mycospike_prepare_manifest.py` | Taxon abundance table | Six-column manifest |
+| Download | `mycospike_download_genomes.sh` | Manifest taxids | FASTA, updated manifest, failure list |
+| Compatibility check | `mycospike_test_randomreadsmg_genomes.sh` | FASTA, manifest, BBMap | Tested manifest and logs |
+| Plan | `mycospike_make_plan.py` | Tested manifest, target, abundance/depth/seeds | Stable `run_index` / `run_id` table |
+| Background design | `mycospike_make_background_plan.py` | Plan, manifests, FASTA | Shared background plan/index/designs |
+| Step1 | `mycospike_step1_make_background_reads.sh` | Background designs | Paired background FASTQ and pair-count audit |
+| Step2 | `mycospike_step2_make_target_and_merge.sh` | Plan, background index/FASTQ, target genome | Exact mixed pairs, retained target pairs, generation audit |
+| Step3 | `mycospike_step3_downstream_analysis.sh` | Mixed reads, gene FASTA | fastp QC, metaSPAdes contigs, contig-to-gene summary and cs/cg PAF |
+| Step4 | `mycospike_step4_reads_to_gene_depth.sh` | Mixed-QC reads, retained target-only reads, gene FASTA | Independent BAM, depth, summary, PAF.gz and raw/Q20 base counts for both read sets |
+| Step5 (optional) | `mycospike_step5_afum_target_reads_genome_cov.sh` | Target-only reads, mixed QC reads, genome | Independent whole-genome coverage summaries/BAMs and optional windows |
+| Step45 | `mycospike_step4_5_supplementary_downstream.sh` | Step4/5 inputs | Both analyses; individual steps skip the other branch |
+| Step3b (optional) | `mycospike_step3b_vamb_binning.sh` | QC reads, contigs, target reference | VAMB bins and recovery metrics |
+| Collect | `mycospike_collect_*.py` | Existing outputs and plan | Merged TSVs |
+| Summary figures | `mycospike_plot_preview.R` | Plan, summaries, per-base depths | Summary figures, source tables, missingness audit |
+| Figure-data collection | `mycospike_collect_figure_data.sh` | Completed Step3-5 outputs, plan, gene | Portable summaries, three PAF sources, depths, bins, manifests and `COMPLETE.json` |
+| Alignment figures | `mycospike_plot_alignment.R` | Complete alignment inputs | Contig/read blocks, depths and optional reference-site coverage |
 
 Backgrounds are shared across seeds for one design condition. Step2 varies
 target simulation/mixing seeds and records exact source/target/total counts.
@@ -64,7 +64,7 @@ portable bundle does not require FASTQ, BAM, contigs or an aligner.
 
 ## Resource and completion rules
 
-`rrmg run` is scheduler-free. The installed CLI and compatibility Bash launcher
+`mycospike run` is scheduler-free. The installed CLI and compatibility Bash launcher
 share the same runner and dispatcher. `--jobs` is local concurrency, not an array.
 The thread/memory options are per row and do not request scheduler resources.
 

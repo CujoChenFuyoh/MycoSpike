@@ -23,10 +23,9 @@ class ReadmeTests(unittest.TestCase):
 
     def test_installation_includes_clone_permissions_and_version(self):
         expected = ["conda activate fungamr_meta",
-                    "git clone https://github.com/CujoChenFuyoh/rrmg-fungal-spikein.git",
-                    "cd rrmg-fungal-spikein",
-                    "chmod +x rrmg_submit.sh rrmg_run_local.sh",
-                    "python -m pip install .", "rrmg --version"]
+                    "git clone https://github.com/CujoChenFuyoh/MycoSpike.git",
+                    "cd MycoSpike",
+                    "python -m pip install .", "mycospike --version"]
         for name in ("README.md", "README.zh-CN.md"):
             self.assertEqual(bash_commands((ROOT/name).read_text(encoding="utf-8"))[0], expected)
 
@@ -40,7 +39,7 @@ class ReadmeTests(unittest.TestCase):
                     self.assertTrue((ROOT/target.split("#")[0]).is_file(), target)
 
     def test_chinese_readme_is_in_core_and_source_package(self):
-        self.assertIn("README.zh-CN.md", (ROOT/"src/rrmg_cli/core_files.txt").read_text().splitlines())
+        self.assertIn("README.zh-CN.md", (ROOT/"src/mycospike_cli/core_files.txt").read_text().splitlines())
         self.assertIn("include README.zh-CN.md", (ROOT/"MANIFEST.in").read_text().splitlines())
 
 

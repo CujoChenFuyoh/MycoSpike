@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "rrmg-fungal-spikein"
+name = "mycospike"
 dynamic = ["version"]
-description = "Installable launchers for the original RRMG fungal spike-in permutation workflow"
+description = "MycoSpike fungal spike-in permutation workflow"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
@@ -16,7 +16,7 @@ classifiers = [
 ]
 
 [project.scripts]
-rrmg = "rrmg_cli.cli:main"
+mycospike = "mycospike_cli.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -26,7 +26,11 @@ include-package-data = true
 where = ["src"]
 
 [tool.setuptools.package-data]
-rrmg_cli = ["core_files.txt"]
+mycospike_cli = ["core_files.txt"]
 
 [tool.setuptools.dynamic]
 version = {file = "VERSION"}
+
+[tool.setuptools.cmdclass]
+build = "mycospike_cli._build.BuildMycoSpike"
+build_py = "mycospike_cli._build.BuildWorkflow"

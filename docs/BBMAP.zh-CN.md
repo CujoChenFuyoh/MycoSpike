@@ -1,7 +1,7 @@
 # BBMap/BBTools：安装、下载与路径核对
 
-RRMG 需要 BBTools 的 `randomreadsmg.sh`（背景）和 `randomreads.sh`（目标）。
-`git clone` / `pip install rrmg-fungal-spikein` 只复制流程代码，不安装这些程序。
+MycoSpike 需要 BBTools 的 `randomreadsmg.sh`（背景）和 `randomreads.sh`（目标）。
+`git clone` / `pip install MycoSpike` 只复制流程代码，不安装这些程序。
 `environment.yml` 已列出 `bbmap`，但已有的 `fungamr_meta` 不一定由这份文件创建。
 先检查实际环境，再选择下面一种安装方式；不需要另建 BBMap 环境。
 
@@ -25,9 +25,9 @@ Bioconda 的 launcher 可以是符号链接，因此还应检查 `readlink -f` �
 还需核对实际项目配置，因为显式 override 优先于 PATH：
 
 ```bash
-export RRMG_CONFIG=/absolute/path/to/SpikeIN/rrmg_config.sh
-source "$RRMG_CONFIG"
-source "$PIPELINE_DIR/rrmg_environment.sh"
+export MYCOSPIKE_CONFIG=/absolute/path/to/SpikeIN/mycospike_config.sh
+source "$MYCOSPIKE_CONFIG"
+source "$PIPELINE_DIR/scripts/mycospike_environment.sh"
 printf 'Background tool: %s\nTarget tool: %s\nJava: %s\n' \
     "$RANDOMREADSMG_SH" "$RANDOMREADS_SH" "$JAVA_BIN"
 readlink -f "$RANDOMREADSMG_SH"
@@ -70,7 +70,7 @@ java -version
 发生冲突时先检查 dry-run，不要为了安装而直接重建正在使用的环境。
 `environment.yml` 是新环境的起点，不是对已有环境运行自动更新的指令。
 
-如果项目原先绑定了另一套 BBMap，在实际使用的 `rrmg_config.sh` 中把以下
+如果项目原先绑定了另一套 BBMap，在实际使用的 `mycospike_config.sh` 中把以下
 三项清空，重新开一个终端并激活环境，然后重新核对真实路径：
 
 ```bash
@@ -80,7 +80,7 @@ RANDOMREADS_SH=""
 ```
 
 不要以为装入 Conda 后就自动替换了项目的显式路径。确认解析到环境的
-`bin/` 或 `share/` 后，再运行 `rrmg doctor --config "$RRMG_CONFIG"`。
+`bin/` 或 `share/` 后，再运行 `mycospike doctor --config "$MYCOSPIKE_CONFIG"`。
 
 ## 3. 方式 B：官方归档独立下载，继续使用环境内 Java
 
@@ -124,7 +124,7 @@ java -version
 归档解压结构应有 `bbmap/`；以上文件检查失败时不要继续运行流程。
 SHA-256 用于保存下载/传输一致性记录，不表示已经和独立公布的签名或摘要比对。
 
-然后把路径写入私有 `rrmg_config.sh`；写在激活 `fungamr_meta` 后生效：
+然后把路径写入私有 `mycospike_config.sh`；写在激活 `fungamr_meta` 后生效：
 
 ```bash
 BBMAP_DIR="$HOME/software/BBMap-39.33/bbmap"
@@ -146,14 +146,14 @@ RANDOMREADS_SH="$BBMAP_DIR/randomreads.sh"
 摘要；仅有相同版本号不证明整个目录内容相同：
 
 ```bash
-source "$RRMG_CONFIG"
-source "$PIPELINE_DIR/rrmg_environment.sh"
+source "$MYCOSPIKE_CONFIG"
+source "$PIPELINE_DIR/scripts/mycospike_environment.sh"
 BBMAP_ACTUAL_DIR="$(dirname "$(readlink -f "$RANDOMREADSMG_SH")")"
 bash "$BBMAP_ACTUAL_DIR/bbversion.sh"
 sha256sum "$RANDOMREADSMG_SH" "$RANDOMREADS_SH" \
     "$BBMAP_ACTUAL_DIR/current/shared/Shared.class"
 conda list -n fungamr_meta --explicit
-rrmg doctor --config "$RRMG_CONFIG"
+mycospike doctor --config "$MYCOSPIKE_CONFIG"
 ```
 
 在计算节点的 PBS 作业内也做同样的工具路径检查，不要只看登录节点。

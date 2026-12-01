@@ -1,4 +1,7 @@
-# Local configuration (copy from rrmg_config.example.sh)
+# Local configuration (copy from mycospike_config.example.sh)
+mycospike_config.sh
+.mycospike/
+# Protect private configuration and snapshots made by pre-rename releases.
 rrmg_config.sh
 .rrmg/
 
@@ -58,9 +61,9 @@ step2_incomplete_mixed_reads.tsv
 
 # Superseded compatibility/runbook files retained locally but not published
 README_流程交接说明.md
-RRMG_pipeline_runbook_simplified_updated_v2.sh
-RRMG_add_target_only_CYP51A_figure_data_runbook.sh
-RRMG_supplementary_downstream_runbook.sh
-rrmg_virtual_metagenome_permutation.sh
-rrmg_step4_supplementary_downstream.sh
-rrmg_step4_supplementary_downstream_array.pbs
+MYCOSPIKE_pipeline_runbook_simplified_updated_v2.sh
+MYCOSPIKE_add_target_only_CYP51A_figure_data_runbook.sh
+MYCOSPIKE_supplementary_downstream_runbook.sh
+mycospike_virtual_metagenome_permutation.sh
+mycospike_step4_supplementary_downstream.sh
+mycospike_step4_supplementary_downstream_array.pbs

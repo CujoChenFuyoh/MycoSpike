@@ -1,7 +1,7 @@
 # 快速上手
 
 本页提供最小运行路径。输入下载和参数细节见[安装与输入教程](INSTALL.zh-CN.md)，
-逐段试跑见[runbook.sh](../runbook.sh)。分析入口统一使用 `rrmg run`。
+逐段试跑见[runbook.sh](../runbook.sh)。分析入口统一使用 `mycospike stepN`。
 
 ## 1. 安装与生成配置
 
@@ -9,17 +9,17 @@
 
 ```bash
 conda activate fungamr_meta
-git clone https://github.com/CujoChenFuyoh/rrmg-fungal-spikein.git
-cd rrmg-fungal-spikein
+git clone https://github.com/CujoChenFuyoh/MycoSpike.git
+cd MycoSpike
 python -m pip install .
 export CODE="$PWD"
-export WD="$HOME/rrmg_pilot"
-rrmg init --workdir "$WD" --pipeline-dir "$CODE"
-export RRMG_CONFIG="$WD/rrmg_config.sh"
-rrmg doctor
+export WD="$HOME/mycospike_pilot"
+mycospike init --workdir "$WD" --pipeline-dir "$CODE"
+export MYCOSPIKE_CONFIG="$WD/mycospike_config.sh"
+mycospike doctor
 ```
 
-已有 clone 时进入已有目录；已有 config 时跳过 `init`，直接设置 `RRMG_CONFIG`。
+已有 clone 时进入已有目录；已有 config 时跳过 `init`，直接设置 `MYCOSPIKE_CONFIG`。
 `pip` 安装代码；Conda 环境、基因组、FASTQ 和参考基因不会由它复制。
 
 ## 2. 核对输入
@@ -29,8 +29,8 @@ rrmg doctor
 
 | 输入 | 来源 |
 | --- | --- |
-| `input/rrmg/rrmg_permutation_plan.tsv` | `rrmg_make_plan.py` |
-| 背景 `background_plan.tsv` / `background_index.tsv` | `rrmg_make_background_plan.py`；实际目录由config指定 |
+| `input/mycospike/mycospike_permutation_plan.tsv` | `mycospike_make_plan.py` |
+| 背景 `background_plan.tsv` / `background_index.tsv` | `mycospike_make_background_plan.py`；实际目录由config指定 |
 | 背景和目标基因组 FASTA | manifest / plan 指向的真实文件 |
 | `ref/CYP51A_wt.fasta` | 用户提供并核验的目标基因参考；config可指定其他名称 |
 
@@ -42,12 +42,12 @@ rrmg doctor
 以下命令假定plan包含ID1、2。先检查选择范围，再执行：
 
 ```bash
-rrmg run step2 1-2 --dry-run
-rrmg run step1 -t 4 -m 4 --jobs 1
-rrmg run step2 1-2 -t 1 -m 4 --jobs 1
-rrmg run step3 1-2 -t 4 -m 16 --jobs 1
-rrmg run step4 1-2 -t 4 --jobs 1
-rrmg run step5 1-2 -t 4 --jobs 1
+mycospike step2 1-2 --dry-run
+mycospike step1 -t 4 -m 4 --jobs 1
+mycospike step2 1-2 -t 1 -m 4 --jobs 1
+mycospike step3 1-2 -t 4 -m 16 --jobs 1
+mycospike step4 1-2 -t 4 --jobs 1
+mycospike step5 1-2 -t 4 --jobs 1
 ```
 
 Step2合成和混合reads；Step3进行fastp、组装和contig mapping；Step4同时产生
@@ -71,15 +71,15 @@ Step3默认 `--only-assembler`，保留fastp，跳过BayesHammer。
 ## 4. 收集和绘图
 
 ```bash
-source "$RRMG_CONFIG"
-bash "$PIPELINE_DIR/rrmg_collect_figure_data.sh" \
+source "$MYCOSPIKE_CONFIG"
+mycospike collect \
   --wd "$WD" --gene "$WD/ref/CYP51A_wt.fasta"
 ```
 
 随后按[绘图说明](../RUNBOOK_FIGURES_README.txt)生成总体图及alignment-block图。
 该命令核对并收集contig→gene、mixed-QC→gene、target-only→gene三类PAF与
 对应depth，不重新运行比对。下载完整 `figure_data/` 后在Windows运行仓库中的
-`rrmg_plot_all_windows.ps1`；仅重画图不需要服务器分析文件。
+`mycospike_plot_all_windows.ps1`；仅重画图不需要服务器分析文件。
 
 Step5分别测量target-only和mixed QC reads对**整个基因组**的覆盖，不能替代Step4的gene PAF。
 它对仅做基因检出是可选的，但“汇总全部绘图输入”需要其summary和coverage bins，
@@ -87,7 +87,7 @@ Step5分别测量target-only和mixed QC reads对**整个基因组**的覆盖，�
 
 ## 5. 放到服务器
 
-在站点PBS外壳中申请资源，读取同一config、激活Conda，再运行上面的 `rrmg run`。
+在站点PBS外壳中申请资源，读取同一config、激活Conda，再运行上面的 `mycospike stepN`。
 模板见[pbs_example](../pbs_example/README.md)。一个普通PBS作业可以处理一个ID范围；
 `--jobs`不提交PBS子任务。不要在HPC登录节点直接运行重计算。
 

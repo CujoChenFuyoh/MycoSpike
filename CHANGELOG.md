@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 — 2026-12-01
+
+- Rename the workflow, Python distribution, commands and default project paths to MycoSpike.
+- Use direct stage commands such as `mycospike step3 1-2`, and named utilities
+  such as `mycospike --makeplan` and `mycospike collect`.
+- Move the workflow scripts into `scripts/` and update the wheel, runbook and PBS
+  examples to use the new layout. The runbook collects results once, then audits them.
+- Preserve the existing analysis methods and resume checks. See
+  [migration guidance](docs/MIGRATION.md) for projects created with older releases.
+
 ## 0.3.5 — 2026-11-04
 
 - Step5 adds independent mixed-QC reads to target whole-genome mapping, preserving
@@ -58,7 +68,7 @@
 - Reject duplicate seeds/designs/run IDs and the inconsistent `copy_number`
   mode before execution. Keep supported `read_fraction` calculations unchanged.
 - Resolve the optional VAMB log environment without requiring an exported
-  `RRMG_CONDA_ENV`; detect/configure Windows R without a personal library default.
+  `MYCOSPIKE_CONDA_ENV`; detect/configure Windows R without a personal library default.
 - Preserve existing site deployment files, plans and results. No Git history
   rewrite, license selection, release tag or automatic push is performed.
 
@@ -104,9 +114,9 @@
 
 ## 0.3.0 — 2026-10-14
 
-- BREAKING: rrmg_submit.sh executes rows directly; it no longer calls qsub or
+- BREAKING: mycospike_submit.sh executes rows directly; it no longer calls qsub or
   accepts qsub options. Submit user-owned PBS scripts explicitly with qsub.
-- Both Bash entry points and rrmg run share a scheduler-free single-row dispatcher.
+- Both Bash entry points and mycospike run share a scheduler-free single-row dispatcher.
   Add step4 and step5 separately; keep step45 and optional step3b.
 - Select original run_index/bg_index values, validating duplicates/missing IDs
   before execution. No synthetic PBS variables or PBS files in the core runner.
@@ -124,9 +134,9 @@ limitations are unchanged. A successful collector is not a completeness audit.
 ## 0.2.0 — 2026-10-13
 
 - Add PEP 517/621 packaging: `pip install .`, Git URL installs, source archives and wheels.
-- Add `rrmg` entry point (`init`, `export`, `path`, `run`, `doctor`, `script`).
+- Add `mycospike` entry point (`init`, `export`, `path`, `run`, `doctor`, `script`).
 - Keep the original flat script layout as the single source of analysis code.
-- `rrmg run` delegates to the existing local runner; no scheduler or new analysis engine is introduced.
+- `mycospike run` delegates to the existing local runner; no scheduler or new analysis engine is introduced.
 - Support binding an existing checkout/config or exporting a versioned core snapshot without touching scientific inputs/results.
 - Export explicit core files with SHA-256 manifest; exclude private config and sequencing data from distributions.
 - Fix supplementary collector lookup when code and working directory differ.

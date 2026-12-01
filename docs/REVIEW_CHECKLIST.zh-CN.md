@@ -22,7 +22,7 @@
 
 | 项目 | 核对结果 | 处理 |
 | --- | --- | --- |
-| `rrmg run`、`rrmg_submit.sh`、`rrmg_run_local.sh` | 共用实现；是安装入口、兼容别名和实现层，不是三套算法 | 新用户只讲 `rrmg run`，兼容别名保留 |
+| `mycospike run`、`mycospike_submit.sh`、`mycospike_run_local.sh` | 共用实现；是安装入口、兼容别名和实现层，不是三套算法 | 新用户只讲 `mycospike run`，兼容别名保留 |
 | 普通PBS与array模板 | 两种调度模型，必要 | 保留 `pbs_example/` 两模板 |
 | 根目录五个旧array wrappers | stage固定的历史便利入口，功能重叠 | 已移除；使用两种通用模板 |
 | Step4、Step5与Step45 | 单独选择和组合便利；选择单步时另一分支被跳过 | 保留，不是重复执行两遍 |

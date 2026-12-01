@@ -1,11 +1,11 @@
-RRMG figure inputs and rendering
+MycoSpike figure inputs and rendering
 ===============================
 
-Summary figures: rrmg_plot_preview.R
+Summary figures: mycospike_plot_preview.R
   Input: project plan, collected result TSVs, per-run gene depths.
   Output: WD/figure_output/local_preview/ (PNG/PDF, source data, sample audit).
 
-Read/contig alignment figures: rrmg_plot_alignment.R
+Read/contig alignment figures: mycospike_plot_alignment.R
   Input: COMPLETE.json and plot_manifest.with_target_only.tsv from
          WD/figure_data/CYP51A_alignment/.
   Output: WD/figure_output/alignment_sites/ (depth/contig panels, read blocks,
@@ -21,12 +21,12 @@ Retain target-only FASTQs until Step4 succeeds; collection itself reads no FASTQ
 The full workflow keeps PAF output enabled; --no-paf is not its default.
 
 Collect every plotting input (Linux server or Ubuntu; no mapping and no R):
-  bash "$CODE/rrmg_collect_figure_data.sh" \
+  mycospike collect \
     --wd "$WD" --gene "$WD/ref/CYP51A_wt.fasta"
   Optional annotations: add --sites FILE.tsv --catalogue FILE.tsv together.
   For base-level evidence completeness, add --require-base-evidence.
   Step3/4 now add cs PAF and raw/Q20 base tables automatically; legacy projects
-  can run rrmg_backfill_cyp51a_evidence.sh first. See docs/BASE_EVIDENCE.md.
+  can run mycospike_backfill_cyp51a_evidence.sh first. See docs/BASE_EVIDENCE.md.
   Existing R plots still show coverage, not validated SNV/FungAMR calls.
   This complete bundle also requires Step5 summary/window outputs for every run.
   The gene reference must match sequence orientation and reference coordinates.
@@ -34,13 +34,13 @@ Collect every plotting input (Linux server or Ubuntu; no mapping and no R):
   Download the complete WD/figure_data directory to the local Windows WD.
 
 Render with native R (use that R installation's packages):
-  Rscript "$CODE/rrmg_plot_preview.R" "$WD" "$WD/figure_output/local_preview"
-  Rscript "$CODE/rrmg_plot_alignment.R" "$WD/figure_data/CYP51A_alignment" \
+  Rscript "$CODE/scripts/mycospike_plot_preview.R" "$WD" "$WD/figure_output/local_preview"
+  Rscript "$CODE/scripts/mycospike_plot_alignment.R" "$WD/figure_data/CYP51A_alignment" \
     "$WD/figure_output/alignment_sites"
   Alignment dependencies: ggplot2, dplyr, tidyr, purrr, scales, patchwork.
 
 Render both figure families in local Windows PowerShell:
-  & "$CODE\rrmg_plot_all_windows.ps1" -WorkDir $WD -CodeDir $CODE
+  & "$CODE\scripts\mycospike_plot_all_windows.ps1" -WorkDir $WD -CodeDir $CODE
 Multiple installations require -Rscript 'C:\Program Files\R\R-x.y.z\bin\Rscript.exe'.
 Windows packages stay in Windows R. No package is installed by this launcher.
 

@@ -1,10 +1,10 @@
-# RRMG fungal spike-in workflow
+# MycoSpike fungal spike-in workflow
 
 [English](README.md) | [Chinese](README.zh-CN.md)
 
-Version `0.3.5`. Release notes: [CHANGELOG.md](CHANGELOG.md).
+Version `0.4.0`. Release notes: [CHANGELOG.md](CHANGELOG.md).
 
-RRMG evaluates target-gene recovery across metagenomic backgrounds, target read
+MycoSpike evaluates target-gene recovery across metagenomic backgrounds, target read
 fractions, sequencing depths and random seeds. It generates audited paired-end
 reads, assembles contigs, measures gene and genome coverage, and collects inputs
 for summary and alignment-block figures.
@@ -28,20 +28,19 @@ for summary and alignment-block figures.
 ### Download and install
 
 Run these commands in Linux, Ubuntu or WSL Bash, using your prepared analysis
-environment. `pip` installs RRMG code; the bioinformatics tools are supplied by
+environment. `pip` installs MycoSpike code; the bioinformatics tools are supplied by
 the active environment.
 
 ```bash
 conda activate fungamr_meta
-git clone https://github.com/CujoChenFuyoh/rrmg-fungal-spikein.git
-cd rrmg-fungal-spikein
-chmod +x rrmg_submit.sh rrmg_run_local.sh
+git clone https://github.com/CujoChenFuyoh/MycoSpike.git
+cd MycoSpike
 python -m pip install .
-rrmg --version
+mycospike --version
 ```
 
 For an existing clone, enter that directory instead of cloning it again. The
-installation should report `rrmg 0.3.5` or a later version.
+installation should report `mycospike 0.4.0` or a later version.
 
 ### Configure a new project
 
@@ -50,32 +49,35 @@ Keep code and analysis data in separate directories. From the cloned repository:
 ```bash
 export CODE="$PWD"
 export WD="$HOME/SpikeIN"
-rrmg init --workdir "$WD" --pipeline-dir "$CODE"
-export RRMG_CONFIG="$WD/rrmg_config.sh"
-rrmg doctor
+mycospike init --workdir "$WD" --pipeline-dir "$CODE"
+export MYCOSPIKE_CONFIG="$WD/mycospike_config.sh"
+mycospike doctor
 ```
 
 `init` creates one configuration and preserves existing files. Review the paths
-in `$WD/rrmg_config.sh`. `doctor` checks tools and reports inputs that still need
+in `$WD/mycospike_config.sh`. `doctor` checks tools and reports inputs that still need
 to be prepared. Follow the input guide or runbook to create the manifest,
 download reference genomes, and generate the permutation and background plans.
 
-For an existing project, keep its configuration and set `RRMG_CONFIG` to that
-file; skip `init`. `rrmg run` uses the configuration's `PIPELINE_DIR`. Updating
+For an existing project, keep its configuration and set `MYCOSPIKE_CONFIG` to that
+file; skip `init`. `mycospike stepN` uses the configuration's `PIPELINE_DIR`. Updating
 the installed package does not replace a previously exported code snapshot.
 To use the installed core, set `PIPELINE_DIR` to the absolute directory printed
-by `rrmg path`; to use this checkout, retain the repository directory.
+by `mycospike path`; to use this checkout, retain the repository directory.
+
+MycoSpike uses new work paths and metadata names. For older work directories,
+see [Migrating from 0.3.x](docs/MIGRATION.md) before trying to resume.
 
 ### Run the analysis
 
 After preparing the plans and references, test two original task IDs:
 
 ```bash
-rrmg run step1 -t 4 -m 4 --jobs 1
-rrmg run step2 1-2 -t 1 -m 4 --jobs 1
-rrmg run step3 1-2 -t 4 -m 16 --jobs 1
-rrmg run step4 1-2 -t 4 --jobs 1
-rrmg run step5 1-2 -t 4 --jobs 1
+mycospike step1 -t 4 -m 4 --jobs 1
+mycospike step2 1-2 -t 1 -m 4 --jobs 1
+mycospike step3 1-2 -t 4 -m 16 --jobs 1
+mycospike step4 1-2 -t 4 --jobs 1
+mycospike step5 1-2 -t 4 --jobs 1
 ```
 
 Step3 includes fastp QC, metaSPAdes and contig-to-gene mapping. Step4 maps mixed
@@ -89,14 +91,14 @@ line number. Omitting the ID range selects all IDs present in the plan.
 Use `--dry-run` to inspect selection. Complete compatible outputs are reused;
 use `--force` only when a selected stage needs an intentional rebuild.
 
-`rrmg run` executes within the current allocation. `--jobs` controls concurrent
+`mycospike stepN` executes within the current allocation. `--jobs` controls concurrent
 samples; `-t` is forwarded to tools within each sample, and `-m` controls supported
 application memory settings. These options do not request scheduler resources
 or impose a global CPU cap. Mapping and sorting can run simultaneously, so allow
 CPU capacity beyond `-t` multiplied by `--jobs` for Steps4/5.
 
 On an HPC, put these commands inside a site-specific PBS or Slurm script and run
-heavy analysis on compute nodes. `bash rrmg_submit.sh ...` is the source-checkout
+heavy analysis on compute nodes. `bash scripts/mycospike_submit.sh ...` is the source-checkout
 compatibility entry; it uses the same local runner and never calls `qsub`.
 Scheduler templates are kept in `pbs_example/`.
 
@@ -115,7 +117,7 @@ For a complete figure-data bundle, retain synthetic target-only reads through
 Step4 and complete the requested Step5 outputs. Collect the results with:
 
 ```bash
-rrmg script rrmg_collect_figure_data.sh -- \
+mycospike collect \
     --wd "$WD" --gene "$WD/ref/CYP51A_wt.fasta"
 ```
 
@@ -126,8 +128,8 @@ requires the original FASTQ, BAM or contig FASTA files.
 
 ## Data layout and interpretation
 
-A project contains `rrmg_config.sh`, `input/rrmg/`, `ref/`, background reads,
-per-run directories under `temp/rrmg_permutation/`, `result/`, `figure_data/`,
+A project contains `mycospike_config.sh`, `input/mycospike/`, `ref/`, background reads,
+per-run directories under `temp/mycospike_permutation/`, `result/`, `figure_data/`,
 `figure_output/` and `logs/`. Background locations can be set in the configuration.
 
 The supported abundance mode is `read_fraction`. Pair-count, fastp-input and
@@ -140,10 +142,32 @@ assessability. Step3's empty VCF and `VarN=0` are legacy placeholders for an
 unperformed variant analysis. Base-level evidence supports downstream allele
 review; catalogue annotation and validated call criteria remain separate steps.
 
-Individual summary collectors support partial cohorts. The unified figure-data
-collector checks its required inputs against the selected plan. Preserve missing
-results as missing, rather than interpreting them as biological zeros. Metric
-definitions and figure denominators are described in the workflow and figure guides.
+Individual summary collectors can merge an available subset but may stop if a
+whole branch has no results. The unified figure-data collector is strict by
+default. To collect what's available while jobs are pending or after migrating
+an incomplete dataset, use:
+
+```bash
+mycospike collect \
+    --wd "$WD" --gene "$WD/ref/CYP51A_wt.fasta" --allow-partial
+```
+
+The partial collector reads per-run Step3–5 outputs from the selected plan. It
+writes `figure_data_partial/`, leaving `result/`, `figure_data/` and the source
+files unchanged. `collection_status.tsv` inventories all inspected inputs;
+`missing_results.tsv` and `collection.log` list missing, empty and invalid
+files by run. `summaries/` contains only available rows, and `runs/` contains
+the corresponding portable mapping and evidence files. `PARTIAL.json` records
+counts; an exit status of zero means the audit export was written, not that
+every analysis is complete. This mode does not produce a `COMPLETE.json` or a
+full-cohort plot manifest. Rerun without `--allow-partial` to create the
+standard R plotting bundle once missing results are restored.
+
+Missing results are never filled with zero. An observed `HasHit=N` is retained
+as an evaluated no-hit outcome. Legacy optional outputs not seen in any
+selected run are marked `NOT_OBSERVED`; optional base evidence is reported as
+required only with `--require-base-evidence`. This export does not include the
+standalone Kraken2 NT branch.
 
 ### Base-level evidence for existing projects
 
@@ -151,8 +175,8 @@ New Step3/4 runs generate nucleotide evidence automatically. For completed
 projects, derive missing evidence from existing contigs and gene-mapped BAMs:
 
 ```bash
-bash "$CODE/rrmg_backfill_cyp51a_evidence.sh" -w "$WD" -r all -t 8
-rrmg script rrmg_collect_figure_data.sh -- \
+mycospike backfill -w "$WD" -r all -t 8
+mycospike collect \
     --wd "$WD" --gene "$WD/ref/CYP51A_wt.fasta" --require-base-evidence
 ```
 

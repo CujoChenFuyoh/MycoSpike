@@ -4,8 +4,8 @@ Step5 不做模拟、QC、组装或 CYP51A 重比对。默认依次运行两个�
 
 | 查询 reads | 参考 | per-run 目录 / 文件前缀 | 汇总至 figure_data |
 |---|---|---|---|
-| synthetic target-only | Af293 genome | `target_readmap/afum_target_reads_to_genome` | `target_genome/rrmg_afum_target_reads_genome_coverage_summary.tsv` |
-| mixed metagenomic QC | Af293 genome | `mixed_readmap/afum_mixed_reads_to_genome` | `mixed_genome/rrmg_afum_mixed_reads_genome_coverage_summary.tsv` |
+| synthetic target-only | Af293 genome | `target_readmap/afum_target_reads_to_genome` | `target_genome/mycospike_afum_target_reads_genome_coverage_summary.tsv` |
+| mixed metagenomic QC | Af293 genome | `mixed_readmap/afum_mixed_reads_to_genome` | `mixed_genome/mycospike_afum_mixed_reads_genome_coverage_summary.tsv` |
 
 每个分支保留 BAM/BAI、coverage、idxstats、flagstat、summary；`--make-bins` 增加
 固定窗口 depth。不生成全基因组 PAF，因为覆盖审计直接使用 BAM；CYP51A PAF 仍由 Step4 生成。
@@ -27,32 +27,32 @@ Step5 不做模拟、QC、组装或 CYP51A 重比对。默认依次运行两个�
 
 ## 正常续跑
 
-### 使用 GitHub 安装版（0.3.5 起）
+### 使用 MycoSpike 安装版
 
-仅更新本机 ZIP 不会改变服务器上已经安装的 rrmg。先在分析环境中安装云端新版：
+仅更新本机 ZIP 不会改变服务器上已经安装的 mycospike。先在分析环境中安装云端新版：
 
 ```bash
 conda activate fungamr_meta
 python -m pip install --upgrade --no-deps \
-  "git+https://github.com/CujoChenFuyoh/rrmg-fungal-spikein.git@main"
+  "git+https://github.com/CujoChenFuyoh/MycoSpike.git@main"
 hash -r
-rrmg --version                          # 应为 rrmg 0.3.5 或更新版本
-rrmg path                               # 当前安装包中的核心脚本目录
-rrmg script rrmg_genome_coverage.py -- --help
+mycospike --version                          # 应为 mycospike 0.4.0 或更新版本
+mycospike path                               # 当前安装包中的核心脚本目录
+mycospike script mycospike_genome_coverage.py -- --help
 ```
 
-已有项目不要重新 `rrmg init`。检查 `$WD/rrmg_config.sh`：`rrmg run` 实际使用其中的
-`PIPELINE_DIR`，不自动切换旧快照。若要运行安装版，将该变量改为上面 `rrmg path`
+已有 MycoSpike 项目不要重新 `mycospike init`。检查 `$WD/mycospike_config.sh`：`mycospike step5` 实际使用其中的
+`PIPELINE_DIR`，不自动切换旧快照。若要运行安装版，将该变量改为上面 `mycospike path`
 打印的**绝对目录**，并确认 `STEP5_READ_SET="both"`、`STEP45_FORCE=0`。
 不要把安装包目录写为 WD；WD 仍是存放现有 input/temp/result 的原工作目录。
 
 ```bash
 export WD=/path/to/SpikeIN
-export RRMG_CONFIG="$WD/rrmg_config.sh"
+export MYCOSPIKE_CONFIG="$WD/mycospike_config.sh"
 cd "$WD"
-rrmg run step5 --config "$RRMG_CONFIG" -t 8 --jobs 1 --dry-run
-rrmg run step5 --config "$RRMG_CONFIG" -t 8 --jobs 1
-rrmg script rrmg_collect_figure_data.sh -- \
+mycospike step5 --config "$MYCOSPIKE_CONFIG" -t 8 --jobs 1 --dry-run
+mycospike step5 --config "$MYCOSPIKE_CONFIG" -t 8 --jobs 1
+mycospike collect \
   --wd "$WD" --gene "$WD/ref/CYP51A_wt.fasta"
 ```
 
@@ -66,21 +66,21 @@ rrmg script rrmg_collect_figure_data.sh -- \
 ```bash
 conda activate fungamr_meta
 export WD=/path/to/SpikeIN
-export CODE=/path/to/rrmg-fungal-spikein
-export RRMG_CONFIG="$WD/rrmg_config.sh"
+export CODE=/path/to/MycoSpike
+export MYCOSPIKE_CONFIG="$WD/mycospike_config.sh"
 cd "$WD"
-bash "$CODE/rrmg_submit.sh" step5 -t 8 --jobs 1
+mycospike step5 -t 8 --jobs 1
 # 不指定范围：读取当前 plan 中实际存在的 run_index，允许编号有空缺。
-bash "$CODE/rrmg_collect_figure_data.sh" --wd "$WD" --gene "$WD/ref/CYP51A_wt.fasta"
+mycospike collect --wd "$WD" --gene "$WD/ref/CYP51A_wt.fasta"
 ```
 
 旧 target-only 结果会保持原文件名和表头。新 mixed mapping 只新增自己的结果。
-如只需要补 mixed 分支，可在 `$WD/rrmg_config.sh` 设置 `STEP5_READ_SET="mixed"`。
+如只需要补 mixed 分支，可在 `$WD/mycospike_config.sh` 设置 `STEP5_READ_SET="mixed"`。
 低层单样品入口也支持：
 
 ```bash
-THREADS=8 bash "$CODE/rrmg_step5_afum_target_reads_genome_cov.sh" \
-  "$WD/input/rrmg/rrmg_permutation_plan.tsv" 1 -w "$WD" \
+THREADS=8 bash "$CODE/scripts/mycospike_step5_afum_target_reads_genome_cov.sh" \
+  "$WD/input/mycospike/mycospike_permutation_plan.tsv" 1 -w "$WD" \
   --target-genome "$WD/ref/Afum_Af293.fasta" --read-set mixed --make-bins
 ```
 

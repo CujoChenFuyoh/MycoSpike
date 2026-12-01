@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# RRMG 0.3.5 本地 Ubuntu/WSL 逐段运行手册
+# MycoSpike 本地 Ubuntu/WSL 逐段运行手册
 # ------------------------------------------------------------
 # 用法：在编辑器打开本文件，按编号依次复制到同一个 Ubuntu Bash 终端。
-# 带反斜杠的多行命令、if/fi、Python heredoc 必须作为一个完整块执行。
+# 带反斜杠的多行命令、if/fi 必须作为一个完整块执行。
 # 不在 Windows PowerShell 里执行，不需要 qsub，不调用 PBS 文件。
 # 建议首次逐段检查，不直接 bash runbook.sh 一次跑到底。
 # 在仓库目录开始；先设置下方输入路径。安装细节见 docs/INSTALL.zh-CN.md。
@@ -14,23 +14,23 @@
 # 不默认运行 Kraken2/VAMB；不做突变设计、变异判定或自动删除 reads。
 #
 # 失败时停在当前步骤，先看报错/日志，不继续粘贴下一步骤。
-# 续跑：执行第 0 段恢复变量/环境，再 source "$RRMG_CONFIG"；
+# 续跑：执行第 0 段恢复变量/环境，再 source "$MYCOSPIKE_CONFIG"；
 #       跳过 init、manifest 和 plan 生成，直接运行尚未完成的 stage。
 # 不在已有服务器实验目录中执行第 1–5 段。
 
 
 # ===== 0. 路径和环境：先核对下面的路径 =====
 CODE="${CODE:-$PWD}"
-export WD="${WD:-$HOME/rrmg_local_test_01}"
+export WD="${WD:-$HOME/mycospike_local_test_01}"
 BBMAP_DIR_LOCAL="${BBMAP_DIR_LOCAL:-}"
 # 环境内BBMap在激活后自动解析；外部安装时先 export BBMAP_DIR_LOCAL=/absolute/path/bbmap。
 GENE_SOURCE="${GENE_SOURCE:-}"
 # 先 export GENE_SOURCE=/absolute/path/CYP51A_wt.fasta；必须是已核验的基因参考。
-# runbook、R 绘图脚本和辅助脚本均随仓库提供，统一通过上面的 CODE 调用。
+# runbook、R 绘图脚本和辅助脚本均随仓库提供，通过 mycospike 命令调用。
 SITES_SOURCE="${SITES_SOURCE:-}"
 CATALOGUE_SOURCE="${CATALOGUE_SOURCE:-}"
 # 位点注释可选；需要时同时设置以上两个TSV。Windows R可设置WIN_RSCRIPT/WIN_R_LIB。
-export RRMG_CONFIG="$WD/rrmg_config.sh"
+export MYCOSPIKE_CONFIG="$WD/mycospike_config.sh"
 
 CONDA_SH="${CONDA_SH:-$HOME/miniconda3/etc/profile.d/conda.sh}"
 source "$CONDA_SH"
@@ -63,7 +63,7 @@ free -h
 # ===== 1. 安装本地最新代码，创建独立测试配置（只做一次） =====
 # 从当前检出的源码安装。
 python -m pip install .
-rrmg --version
+mycospike --version
 
 # 防止误把新实验写进已有目录；已存在时换一个 WD 或按开头说明续跑。
 if [[ -e "$WD" ]]; then
@@ -71,21 +71,21 @@ if [[ -e "$WD" ]]; then
     exit 1
 fi
 
-rrmg init \
+mycospike init \
     --workdir "$WD" \
     --pipeline-dir "$CODE" \
     --bbmap-dir "$BBMAP_DIR_LOCAL"
 
-source "$RRMG_CONFIG"
-mkdir -p "$WD/input/rrmg" "$WD/ref" "$WD/temp" "$WD/result"
+source "$MYCOSPIKE_CONFIG"
+mkdir -p "$WD/input/mycospike" "$WD/ref" "$WD/temp" "$WD/result"
 
 # 只复制现有基因参考到新测试目录，不改变原文件，不自动重新提取基因。
 cp -- "$GENE_SOURCE" "$WD/ref/CYP51A_wt.fasta"
 cmp -- "$GENE_SOURCE" "$WD/ref/CYP51A_wt.fasta"
 head -n 2 "$WD/ref/CYP51A_wt.fasta"
 
-# 可选：nano "$RRMG_CONFIG"
-# 修改配置后必须重新执行：source "$RRMG_CONFIG"
+# 可选：nano "$MYCOSPIKE_CONFIG"
+# 修改配置后必须重新执行：source "$MYCOSPIKE_CONFIG"
 # 当前默认：Step1 4线程/4g heap，Step2 1线程/4g heap；
 # Step3 4线程/16GB SPAdes；Step4/5 4线程；LOCAL_JOBS=1。
 # Step3 默认 STEP3_ONLY_ASSEMBLER=1：保留 fastp，但跳过 BayesHammer reads 纠错。
@@ -94,28 +94,28 @@ head -n 2 "$WD/ref/CYP51A_wt.fasta"
 # -m/--memory 临时设置每行程序内存（正整数 GB，不设人为上限），无需改配置。
 # -m 不会向 PBS 申请资源；PBS mem/walltime 仍必须在用户自己的作业脚本中设置。
 # 保持 STEP2_KEEP_TARGET_READS=1、RUN_KRAKEN=0；配置中的各 STEP*_FORCE 保持 0。
-# 下方 Step1–5 示例显式加入 --force，供独立测试目录从头重建结果；
+# 下方 Step1–5 示例默认复用已完成结果，不隐式使用 --force；
 # 恢复或续跑正式数据时应删除 --force，让完整的已有输出被安全复用。
 # Java 默认留空，使用激活环境的 PATH，不需要写死 JAVA_HOME。
-rrmg doctor --config "$RRMG_CONFIG"
+mycospike doctor --config "$MYCOSPIKE_CONFIG"
 # 此时 plan/background/genome 尚未生成，相关 WARN 正常；工具 ERROR 必须处理。
 
 
 # ===== 2. Prepare manifest：从演示物种表生成下载清单 =====
 # 演示表包含两个背景物种，不是原研究的群落设计。
 column -t -s $'\t' "$CODE/examples/taxa_demo.tsv"
-test ! -e "$WD/input/rrmg/community_manifest.tsv"
+test ! -e "$WD/input/mycospike/community_manifest.tsv"
 
-python3 "$CODE/rrmg_prepare_manifest.py" \
+mycospike prepare-manifest \
     --input "$CODE/examples/taxa_demo.tsv" \
-    --outdir "$WD/input/rrmg" \
+    --outdir "$WD/input/mycospike" \
     --topN 2 \
     --target-name 'Aspergillus fumigatus' \
     --target-taxid 330879 \
     --target-genome-id Afum \
     --target-fasta "$WD/ref/Afum_Af293.fasta"
 
-column -t -s $'\t' "$WD/input/rrmg/community_manifest.tsv"
+column -t -s $'\t' "$WD/input/mycospike/community_manifest.tsv"
 # 预期：3 条数据行；2 background + 1 target；target 的 rel_abund 为 0。
 # Af293 下载使用菌株 taxid；目标比例在后续 plan 中指定。
 
@@ -124,53 +124,53 @@ column -t -s $'\t' "$WD/input/rrmg/community_manifest.tsv"
 # 保留原始下载报告以核对 assembly 身份；已存在的非空 FASTA 会被复用。
 # 下载器按物种查 reference，并可能回退到较大的 assembly 数据包。
 # --threads 目前不控制下载并行，因此这里不设置。
-bash "$CODE/rrmg_download_genomes.sh" \
-    --manifest "$WD/input/rrmg/community_manifest.tsv" \
-    --out-manifest "$WD/input/rrmg/community_manifest.downloaded.tsv" \
+mycospike download-genomes \
+    --manifest "$WD/input/mycospike/community_manifest.tsv" \
+    --out-manifest "$WD/input/mycospike/community_manifest.downloaded.tsv" \
     --keep-tmp
 
-cat "$WD/input/rrmg/download_failed.tsv"
-column -t -s $'\t' "$WD/input/rrmg/community_manifest.downloaded.tsv"
+cat "$WD/input/mycospike/download_failed.tsv"
+column -t -s $'\t' "$WD/input/mycospike/community_manifest.downloaded.tsv"
 test -s "$WD/ref/Afum_Af293.fasta"
 
 # 此演示要求全部三个 genome 下载成功，避免悄悄接受变化后的背景。
-# 如果这里失败，先检查 input/rrmg/download_logs/，不要继续生成 plan。
-test ! -s "$WD/input/rrmg/download_failed.tsv"
-test "$(awk 'NR>1 {n++} END {print n+0}' "$WD/input/rrmg/community_manifest.downloaded.tsv")" -eq 3
+# 如果这里失败，先检查 input/mycospike/download_logs/，不要继续生成 plan。
+test ! -s "$WD/input/mycospike/download_failed.tsv"
+test "$(awk 'NR>1 {n++} END {print n+0}' "$WD/input/mycospike/community_manifest.downloaded.tsv")" -eq 3
 
 
 # ===== 4. 用少量模拟 reads 检查 genome/BBMap/Java 兼容性 =====
-source "$CODE/rrmg_environment.sh"
+source "$CODE/scripts/mycospike_environment.sh"
 export THREADS=1
 export BBMAP_XMX=2g
 
-bash "$CODE/rrmg_test_randomreadsmg_genomes.sh" \
-    --manifest "$WD/input/rrmg/community_manifest.downloaded.tsv" \
-    --out-manifest "$WD/input/rrmg/community_manifest.tested.tsv" \
+mycospike test-genomes \
+    --manifest "$WD/input/mycospike/community_manifest.downloaded.tsv" \
+    --out-manifest "$WD/input/mycospike/community_manifest.tested.tsv" \
     -w "$WD" \
     --test-pairs 200 --readlen 150 --seed 999
 
-column -t -s $'\t' "$WD/input/rrmg/randomreadsmg_genome_test/randomreadsmg_test_summary.tsv"
-test ! -s "$WD/input/rrmg/randomreadsmg_genome_test/randomreadsmg_test_failed.tsv"
-test "$(awk 'NR>1 {n++} END {print n+0}' "$WD/input/rrmg/community_manifest.tested.tsv")" -eq 3
+column -t -s $'\t' "$WD/input/mycospike/randomreadsmg_genome_test/randomreadsmg_test_summary.tsv"
+test ! -s "$WD/input/mycospike/randomreadsmg_genome_test/randomreadsmg_test_failed.tsv"
+test "$(awk 'NR>1 {n++} END {print n+0}' "$WD/input/mycospike/community_manifest.tested.tsv")" -eq 3
 
 # 固定这次测试的输入和环境记录；不会重新创建 Conda 环境。
-sha256sum "$WD/ref/"*.fasta "$WD/input/rrmg/genomes/"*.fna > "$WD/result/reference_files.sha256"
+sha256sum "$WD/ref/"*.fasta "$WD/input/mycospike/genomes/"*.fna > "$WD/result/reference_files.sha256"
 conda list --explicit > "$WD/result/conda_explicit.txt"
 cp -- "$CODE/VERSION" "$WD/result/workflow_VERSION.txt"
 git -C "$CODE" rev-parse HEAD > "$WD/result/workflow_commit.txt"
 git -C "$CODE" status --short > "$WD/result/workflow_status.txt"
 # 本地未提交修改不会由 commit SHA 代表，因此另存实际核心脚本快照。
-rrmg export "$WD/code_snapshot_0.3.5"
+mycospike export "$WD/code_snapshot"
 
 
 # ===== 5. 生成测试 plan 和背景设计（只做一次） =====
-test ! -e "$WD/input/rrmg/rrmg_permutation_plan.tsv"
-test ! -e "$WD/temp/rrmg_background/background_plan.tsv"
+test ! -e "$WD/input/mycospike/mycospike_permutation_plan.tsv"
+test ! -e "$WD/temp/mycospike_background/background_plan.tsv"
 
-python3 "$CODE/rrmg_make_plan.py" \
-    --manifest "$WD/input/rrmg/community_manifest.tested.tsv" \
-    --out "$WD/input/rrmg/rrmg_permutation_plan.tsv" \
+mycospike --makeplan \
+    --manifest "$WD/input/mycospike/community_manifest.tested.tsv" \
+    --out "$WD/input/mycospike/mycospike_permutation_plan.tsv" \
     --sample-prefix LocalPilot_Afum \
     --target-name 'Aspergillus fumigatus' \
     --target-taxid 330879 \
@@ -181,15 +181,15 @@ python3 "$CODE/rrmg_make_plan.py" \
     --seeds '1-2' \
     --readlen 150
 
-python3 "$CODE/rrmg_make_background_plan.py" \
-    --plan "$WD/input/rrmg/rrmg_permutation_plan.tsv" \
+mycospike make-background-plan \
+    --plan "$WD/input/mycospike/mycospike_permutation_plan.tsv" \
     -w "$WD" \
-    --outdir "$WD/temp/rrmg_background" \
+    --outdir "$WD/temp/mycospike_background" \
     --background-seed 1000
 
-wc -l "$WD/input/rrmg/rrmg_permutation_plan.tsv" "$WD/temp/rrmg_background/background_plan.tsv"
+wc -l "$WD/input/mycospike/mycospike_permutation_plan.tsv" "$WD/temp/mycospike_background/background_plan.tsv"
 # 预期分别 3 行、2 行（都包含表头），即两个 permutation、一个背景条件。
-rrmg doctor --config "$RRMG_CONFIG"
+mycospike doctor --config "$MYCOSPIKE_CONFIG"
 
 
 # ===== 6. Step1：只生成一次共享背景 reads =====
@@ -202,9 +202,9 @@ rrmg doctor --config "$RRMG_CONFIG"
 # 并发设置：--jobs 1 表示一次运行 1 个背景条件；总 CPU/内存近似按 jobs 倍增。
 # PBS 包装脚本申请的 ncpus 至少应覆盖 --jobs × 这里的 -t。
 # 数字 1 是 background_plan 的 bg_index，不是 permutation 的 run_index。
-bash "$CODE/rrmg_submit.sh" step1 1 -t 4 -m 4 --dry-run
-bash "$CODE/rrmg_submit.sh" step1 1 -t 4 -m 4 --jobs 1
-find "$WD/temp/rrmg_background" -name '*.pair_count.tsv' -type f -size +0c -print \
+mycospike step1 1 -t 4 -m 4 --dry-run
+mycospike step1 1 -t 4 -m 4 --jobs 1
+find "$WD/temp/mycospike_background" -name '*.pair_count.tsv' -type f -size +0c -print \
     -exec column -t -s $'\t' {} \;
 # source_pairs 可大于设计背景数；Step2 会均匀下采样到精确 background_pairs。
 
@@ -215,13 +215,15 @@ find "$WD/temp/rrmg_background" -name '*.pair_count.tsv' -type f -size +0c -prin
 #   -m 4 / --memory 4       # 每个 run_index 给 BBMap Java 4 GB heap
 # 仍由 config 控制：STEP2_KEEP_TARGET_READS=1；Step5/alignment-block 需要它。
 # 省略 -t/-m 时才使用 STEP2_THREADS/STEP2_BBMAP_XMX 的配置值。
-# 提交范围：1-2 来自 rrmg_permutation_plan.tsv 的 run_index，可改为 1、1-20 等。
+# 提交范围：1-2 来自 mycospike_permutation_plan.tsv 的 run_index，可改为 1、1-20 等。
 # 并发设置：--jobs 1 表示一次运行 1 个样品；提高后按 jobs 倍增 CPU、heap 和 I/O。
 # 强制重做 Step2 会产生新的 read generation；同一批样品的 Step3–5 也必须重跑。
 # 这里 1-2 是 permutation plan 的 run_index，不是文本行号或物种 ID。
-bash "$CODE/rrmg_submit.sh" step2 1-2 -t 1 -m 4 --dry-run
-bash "$CODE/rrmg_submit.sh" step2 1-2 -t 1 -m 4 --jobs 1
-find "$WD/temp/rrmg_permutation" -path '*/design/read_mix_audit.tsv' -type f -size +0c -print \
+mycospike step2 1-2 -t 1 -m 4 --dry-run
+mycospike step2 1-2 -t 1 -m 4 --jobs 1
+
+
+find "$WD/temp/mycospike_permutation" -path '*/design/read_mix_audit.tsv' -type f -size +0c -print \
     -exec column -t -s $'\t' {} \;
 # 每个 audit 必须是 gzip_members_per_output=1，且 background+target=total。
 
@@ -241,14 +243,14 @@ find "$WD/temp/rrmg_permutation" -path '*/design/read_mix_audit.tsv' -type f -si
 # 并发设置：--jobs 1 表示一次拼接 1 个样品；PBS ncpus 至少为 jobs × -t，
 #           PBS mem 应覆盖 jobs × -m，并额外预留其他进程和系统开销。
 # 这个 QC 是 fastp，不是 FastQC。不调用 Kraken2，不进行 VAMB binning。
-# 老 config 没有 STEP3_ONLY_ASSEMBLER 时也默认 1；需要纠错时在 RRMG_CONFIG 文件中设为 0。
+# 老 config 没有 STEP3_ONLY_ASSEMBLER 时也默认 1；需要纠错时在 MYCOSPIKE_CONFIG 文件中设为 0。
 # 修改模式后需 --force 重建 Step3；仅 source 后设置未写入 config 的变量不会覆盖配置文件。
 # 日志应显示 [ASSEMBLY] mode=only-assembler；原生命令应包含 --only-assembler。
-# 完成后 asm/RRMG_ASSEMBLY_MODE 和 STEP3_SUCCESS 记录本次模式。
+# 完成后 asm/MYCOSPIKE_ASSEMBLY_MODE 和 STEP3_SUCCESS 记录本次模式。
 # 已有旧 assembly 若缺少模式记录会要求重建，不会将旧 contigs 静默当成新模式结果。
 # 下面 -t/-m/--jobs 是用户可修改的示例资源值，不是流程对服务器资源的限制。
-bash "$CODE/rrmg_submit.sh" step3 1-2 -t 4 -m 16 --jobs 1
-find "$WD/temp/rrmg_permutation" -path '*/asm/contigs.fasta' -type f -size +0c -print
+mycospike step3 1-2 -t 4 -m 16 --jobs 1
+find "$WD/temp/mycospike_permutation" -path '*/asm/contigs.fasta' -type f -size +0c -print
 # 应看到两个 contigs.fasta。无目标基因命中不等于 assembly 运行失败。
 # 重新拼接后继续第 11–14 段，重收集汇总并重建 figure_data；不能只重画旧汇总。
 
@@ -262,11 +264,11 @@ find "$WD/temp/rrmg_permutation" -path '*/asm/contigs.fasta' -type f -size +0c -
 # Step4 同时使用 Step3 QC reads 和 Step2 保留的 target-only reads；分别生成
 # BAM、逐碱基 depth、coverage summary 和 read-level PAF。旧 mixed-read 结果完整时，
 # 新版只补 target-only mapping；--force 才会重建两类 Step4 输出。
-bash "$CODE/rrmg_submit.sh" step4 1-2 -t 4 --jobs 1
+mycospike step4 1-2 -t 4 --jobs 1
 # 默认保留PAF用于read-block图；不使用 --no-paf。
 # Step3 自动增加 contig cs/cg PAF；Step4 自动生成两类 reads 的 raw/Q20 碱基计数。
 # 已有旧项目只补证据（不重做 reads/QC/assembly/read mapping）：
-# bash "$CODE/rrmg_backfill_cyp51a_evidence.sh" -w "$WD" -r all -t 4
+# mycospike backfill -w "$WD" -r all -t 4
 
 
 # ===== 10. Step5：target-only 与 mixed QC reads → Af293 genome coverage =====
@@ -281,120 +283,12 @@ bash "$CODE/rrmg_submit.sh" step4 1-2 -t 4 --jobs 1
 # 不加 --force：各分支独立跳过完整结果，不重跑 Step2、fastp、assembly 或 Step4。
 # 原结果保持 target_readmap/；新结果写 mixed_readmap/，collect 后在 figure_data/mixed_genome/。
 # 提交范围和 --jobs 规则与 Step2 相同；提高 jobs 时 CPU、内存和磁盘 I/O 同时增加。
-bash "$CODE/rrmg_submit.sh" step5 1-2 -t 4 --jobs 1
+mycospike step5 1-2 -t 4 --jobs 1
 # step45 1-2 可代替上面两步，但本手册拆开以便定位失败位置。
 # Step5 的 coverage windows 不是 genome binning 结果。
 
 
-# ===== 11. 汇总绘图输入到 result/ =====
-python3 "$CODE/rrmg_collect_map_results.py" \
-    --summary "$WD/result/rrmg_split_pipeline_summary.tsv" \
-    --plan "$WD/input/rrmg/rrmg_permutation_plan.tsv" \
-    --root "$WD/temp/rrmg_permutation" \
-    --out "$WD/result/rrmg_target_gene_map_merged.tsv" \
-    --wd "$WD"
-
-bash "$CODE/rrmg_collect_supplementary_downstream.sh" \
-    "$WD" "$WD/temp/rrmg_permutation"
-
-
-# ===== 12. 核对样品 ID、必需输出和 target reads 实际数量 =====
-# 下面整个 Python 块一次复制，包括最后的 PY；只读检查，不修改结果。
-# 预期每张汇总表恰好包含 plan 的两个 RunID；缺失不能当作生物学零值。
-python3 - "$WD" <<'PY'
-import csv
-import json
-import sys
-from pathlib import Path
-
-wd = Path(sys.argv[1])
-def rows(path):
-    with path.open(newline='') as fh:
-        return list(csv.DictReader(fh, delimiter='\t'))
-
-plan = rows(wd / 'input/rrmg/rrmg_permutation_plan.tsv')
-expected = {r['run_id'] for r in plan}
-assert len(expected) == len(plan), 'Duplicate run_id in plan'
-print('Expected samples:', len(expected))
-required = ['design/read_mix_audit.tsv', 'asm/contigs.fasta', 'map/target_call_summary.tsv',
-            'readmap/reads_to_GENE.coverage_summary.tsv', 'readmap/reads_to_GENE.depth.tsv',
-            'readmap/reads_to_GENE.paf.gz',
-            'readmap/target_only_reads_to_GENE.coverage_summary.tsv',
-            'readmap/target_only_reads_to_GENE.depth.tsv',
-            'readmap/target_only_reads_to_GENE.paf.gz',
-            'readmap/reads_to_GENE.base_counts.raw.tsv.gz',
-            'readmap/reads_to_GENE.base_counts.q20.tsv.gz',
-            'readmap/target_only_reads_to_GENE.base_counts.raw.tsv.gz',
-            'readmap/target_only_reads_to_GENE.base_counts.q20.tsv.gz',
-            'target_readmap/afum_target_reads_to_genome.summary.tsv',
-            'target_readmap/afum_target_reads_to_genome.bins.tsv']
-missing_files = []
-for relative in required:
-    found = 0
-    for run_id in sorted(expected):
-        path = wd / 'temp/rrmg_permutation' / run_id / relative
-        if path.is_file() and path.stat().st_size > 0:
-            found += 1
-        else:
-            missing_files.append(str(path))
-    print(f'{relative}: {found}/{len(expected)}')
-for name in ['rrmg_target_gene_map_merged.tsv', 'rrmg_reads_to_gene_depth_summary.tsv',
-             'rrmg_target_only_reads_to_gene_depth_summary.tsv',
-             'rrmg_afum_target_reads_genome_coverage_summary.tsv']:
-    table = rows(wd / 'result' / name)
-    ids = [r['RunID'] for r in table]
-    print(f'{name}: {len(ids)} rows; missing={sorted(expected-set(ids))}; extra={sorted(set(ids)-expected)}')
-    assert set(ids) == expected and len(ids) == len(expected), 'Incomplete/duplicate summary: ' + name
-assert not missing_files, 'Missing output files:\n' + '\n'.join(missing_files)
-# cs PAF可为空（没有命中），但完成侧录必须非空。
-for run_id in sorted(expected):
-    cs = wd / 'temp/rrmg_permutation' / run_id / 'asm/contigs.fasta.to_GENE.cs.paf'
-    assert cs.is_file() and Path(str(cs) + '.evidence.json').is_file(), 'Missing completed cs PAF: ' + str(cs)
-
-print('\nRunID\tTargetPairsDesign\tTargetPairsFastq\tActual/Design')
-for r in rows(wd / 'result/rrmg_afum_target_reads_genome_coverage_summary.tsv'):
-    try:
-        designed, actual = float(r['TargetPairsDesign']), float(r['TargetPairsFastq'])
-        ratio = actual / designed if designed > 0 else float('nan')
-        print(f"{r['RunID']}\t{designed:g}\t{actual:g}\t{ratio:.4f}")
-        assert actual == designed, f"Target pair mismatch for {r['RunID']}: {actual} != {designed}"
-    except (KeyError, ValueError, TypeError):
-        print('[WARN] Missing/non-numeric target read counts:', r['RunID'])
-        raise
-
-for plan_row in plan:
-    run_id = plan_row['run_id']
-    run_dir = wd / 'temp/rrmg_permutation' / run_id
-    with (run_dir / 'design/read_mix_audit.tsv').open(newline='') as fh:
-        audit = {r['key']: r['value'] for r in csv.DictReader(fh, delimiter='\t')}
-    total = int(round(float(plan_row['total_pairs'])))
-    background = int(audit['background_pairs_written'])
-    target = int(audit['target_pairs_written'])
-    assert int(audit['total_pairs_written']) == total
-    assert background + target == total
-    assert int(audit['gzip_members_per_output']) == 1
-    assert len(audit['mix_generation_id']) == 32
-    fastp_json = run_dir / 'qc' / f"{plan_row['sample']}.Seed{plan_row['seed']}.fastp.json"
-    report = json.loads(fastp_json.read_text())
-    observed_reads = int(report['summary']['before_filtering']['total_reads'])
-    assert observed_reads == 2 * total, f'fastp input mismatch for {run_id}: {observed_reads} != {2 * total}'
-print('[OK] Planned sample IDs and required output files are present.')
-print('[OK] Every target FASTQ count, mixed-read audit and fastp input count matches the plan.')
-PY
-
-# 主要汇总文件：
-#   $WD/result/rrmg_target_gene_map_merged.tsv
-#   $WD/result/rrmg_reads_to_gene_depth_summary.tsv
-#   $WD/result/rrmg_target_only_reads_to_gene_depth_summary.tsv
-#   $WD/result/rrmg_afum_target_reads_genome_coverage_summary.tsv
-# 深度曲线还需要每个 run/readmap/*.depth.tsv；coverage 窗口图还需要
-# target_readmap/*.bins.tsv。它们已保留在测试目录中，没有删除。
-# VarN=0 是现有流程占位，不代表已完成基因突变检测。
-# 本流程测试不等于真实检出性能评估；审计通过只证明数据流完整。
-# 可以继续生成下一段的 QC 预览，帮助查看结果，但不能据此替代正式重复设计。
-
-
-# ===== 13. 汇总全部绘图输入到 WD/figure_data（服务器或 Ubuntu） =====
+# ===== 11. 汇总全部绘图输入到 WD/figure_data（服务器或 Ubuntu） =====
 # 本段不运行 R、不重新比对、不读取 FASTQ；只复用 Step3/4/5 已完成的 TSV、PAF 和 depth。
 # figure_data 是可搬运的绘图输入快照；figure_output 留给本地 R 生成，不混放分析输入。
 # 四张 result 汇总表会先重新收集，再按完整 plan 严格核对。任一样品缺失即停止，
@@ -406,10 +300,10 @@ if [[ -n "${SITES_SOURCE:-}" || -n "${CATALOGUE_SOURCE:-}" ]]; then
     SITE_ARGS=(--sites "$SITES_SOURCE" --catalogue "$CATALOGUE_SOURCE")
 fi
 
-bash "$CODE/rrmg_collect_figure_data.sh" \
+mycospike collect \
     --wd "$WD" \
-    --plan input/rrmg/rrmg_permutation_plan.tsv \
-    --root temp/rrmg_permutation \
+    --plan input/mycospike/mycospike_permutation_plan.tsv \
+    --root temp/mycospike_permutation \
     --gene "$WD/ref/CYP51A_wt.fasta" \
     --require-base-evidence \
     --out "$WD/figure_data" \
@@ -425,21 +319,25 @@ du -sh "$WD/figure_data"
 # PAF/depth、target-genome bins、目标基因 FASTA、可选位点注释、校验清单和 COMPLETE.json。
 # contig 无命中时 PAF 可以是合法空文件；其状态由汇总表和 manifest 区分，不按缺失处理。
 # 可选打包后下载：
-#   cd "$WD" && tar -czf rrmg_figure_data.tar.gz figure_data
+#   cd "$WD" && tar -czf mycospike_figure_data.tar.gz figure_data
 
 
-# ===== 14. 下载 figure_data 后，在本地 Windows PowerShell 运行全部 R 绘图 =====
+# ===== 12. 核对 plan、读对数量和所需结果（只读） =====
+mycospike audit-pilot --wd "$WD"
+
+
+# ===== 13. 下载 figure_data 后，在本地 Windows PowerShell 运行全部 R 绘图 =====
 # 这一段是 PowerShell 示例，不要粘贴到 Linux Bash。
 # 先通过 WinSCP/scp/rsync 将服务器的整个 figure_data 下载到本地工作目录，例如：
-#   D:\RRMG\SpikeIN\figure_data
+#   D:\MycoSpike\SpikeIN\figure_data
 # 同时在 Windows clone/download 本仓库。随后在 PowerShell 运行：
 #
-# $CODE = 'D:\RRMG\rrmg-fungal-spikein'
-# $WD = 'D:\RRMG\SpikeIN'
-# & "$CODE\rrmg_plot_all_windows.ps1" -WorkDir $WD -CodeDir $CODE
+# $CODE = 'D:\MycoSpike\MycoSpike'
+# $WD = 'D:\MycoSpike\SpikeIN'
+# & "$CODE\scripts\mycospike_plot_all_windows.ps1" -WorkDir $WD -CodeDir $CODE
 #
 # 多个 R 版本并存时显式指定：
-# & "$CODE\rrmg_plot_all_windows.ps1" -WorkDir $WD -CodeDir $CODE `
+# & "$CODE\scripts\mycospike_plot_all_windows.ps1" -WorkDir $WD -CodeDir $CODE `
 #     -Rscript 'C:\Program Files\R\R-4.6.0\bin\Rscript.exe'
 #
 # 输出固定写入：
@@ -448,17 +346,17 @@ du -sh "$WD/figure_data"
 # 两个 R 程序读取同一个 figure_data 快照，但生成不同图组；不会运行任何生信比对。
 
 
-# ===== 15. 失败后如何检查/续跑（参考命令，不自动执行） =====
+# ===== 14. 失败后如何检查/续跑（参考命令，不自动执行） =====
 # 日志：$WD/logs/local/<本次调用>/summary.tsv 和 row_1.log / row_2.log。
 # 软件详细日志在对应 run 的 reads/、qc/、asm/、readmap/ 目录。
 # 下列示例仅在确认需要时取消注释；不要从头重新生成已有 plan。
 #
 # source "$HOME/miniconda3/etc/profile.d/conda.sh"
 # conda activate fungamr_meta
-# CODE="/absolute/path/to/rrmg-fungal-spikein"
-# export RRMG_CONFIG="$HOME/rrmg_local_test_01/rrmg_config.sh"
-# source "$RRMG_CONFIG"
-# bash "$CODE/rrmg_submit.sh" step3 2 -t 4 -m 16 --jobs 1
+# CODE="/absolute/path/to/MycoSpike"
+# export MYCOSPIKE_CONFIG="$HOME/mycospike_local_test_01/mycospike_config.sh"
+# source "$MYCOSPIKE_CONFIG"
+# mycospike step3 2 -t 4 -m 16 --jobs 1
 #
 # 默认只复用带当前 read_mix/fastp/target-pair 审计且 generation ID 一致的输出。
 # 旧结果缺少 read_mix_audit.tsv 时，先用新版 Step1 给现有背景计数，再对该 row

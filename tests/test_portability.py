@@ -14,15 +14,15 @@ REPO = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(sys.platform.startswith("linux"), "Linux shell utilities required")
 class PortabilityTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="rrmg portable ")
+        self.tmp = tempfile.TemporaryDirectory(prefix="mycospike portable ")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.env = dict(os.environ)
-        for key in ("JAVA_HOME", "JAVA_BIN", "BBMAP_DIR", "RANDOMREADSMG_SH", "RANDOMREADS_SH", "RRMG_CONFIG"):
+        for key in ("JAVA_HOME", "JAVA_BIN", "BBMAP_DIR", "RANDOMREADSMG_SH", "RANDOMREADS_SH", "MYCOSPIKE_CONFIG"):
             self.env.pop(key, None)
 
     def run_tool(self, name, *args, ok=True):
-        command = [sys.executable if name.endswith('.py') else 'bash', str(REPO / name), *map(str, args)]
+        command = [sys.executable if name.endswith('.py') else 'bash', str(REPO / "scripts" / name), *map(str, args)]
         r = subprocess.run(command, cwd=self.root, env=self.env, capture_output=True, text=True)
         self.assertEqual(r.returncode == 0, ok, r.stdout + r.stderr)
         return r
@@ -32,9 +32,9 @@ class PortabilityTests(unittest.TestCase):
             return list(csv.DictReader(fh, delimiter='\t'))
 
     def prepare(self):
-        out = self.root / 'input/rrmg'
+        out = self.root / 'input/mycospike'
         target = self.root / 'ref/target.fna'
-        self.run_tool('rrmg_prepare_manifest.py', '--input', REPO / 'examples/taxa_demo.tsv',
+        self.run_tool('mycospike_prepare_manifest.py', '--input', REPO / 'examples/taxa_demo.tsv',
                       '--outdir', out, '--topN', '2', '--target-name', 'Demo target',
                       '--target-taxid', '330879', '--target-genome-id', 'Afum', '--target-fasta', target)
         path = out / 'community_manifest.tsv'
@@ -65,7 +65,7 @@ class PortabilityTests(unittest.TestCase):
         path, _ = self.prepare()
         self.fake_datasets()
         downloaded = path.with_name('community_manifest.downloaded.tsv')
-        self.run_tool('rrmg_download_genomes.sh', '--manifest', path, '--out-manifest', downloaded)
+        self.run_tool('mycospike_download_genomes.sh', '--manifest', path, '--out-manifest', downloaded)
         rows = self.table(downloaded)
         self.assertEqual(len(rows), 3)
         self.assertEqual(rows[-1]['role'], 'target')  # no trailing CR from shell parsing
@@ -73,16 +73,16 @@ class PortabilityTests(unittest.TestCase):
             self.assertTrue(Path(r['fasta']).read_text().startswith('>test'))
         # Rerun with the client failing: existing FASTAs must be reused.
         self.fake_datasets(fail=True)
-        self.run_tool('rrmg_download_genomes.sh', '--manifest', path, '--out-manifest', downloaded)
+        self.run_tool('mycospike_download_genomes.sh', '--manifest', path, '--out-manifest', downloaded)
         plan = self.root / 'plan.tsv'
-        self.run_tool('rrmg_make_plan.py', '--manifest', downloaded, '--out', plan,
+        self.run_tool('mycospike_make_plan.py', '--manifest', downloaded, '--out', plan,
                       '--sample-prefix', 'Pilot', '--target-name', 'Demo target',
                       '--target-taxid', '330879', '--target-genome-id', 'Afum',
                       '--target-fasta', rows[-1]['fasta'], '--target-abundances', '0.01',
                       '--total-pairs', '10000', '--seeds', '1-2', '--readlen', '150')
         self.assertEqual([r['run_index'] for r in self.table(plan)], ['1', '2'])
-        bg = self.root / 'temp/rrmg_background'
-        self.run_tool('rrmg_make_background_plan.py', '--plan', plan, '-w', self.root, '--outdir', bg)
+        bg = self.root / 'temp/mycospike_background'
+        self.run_tool('mycospike_make_background_plan.py', '--plan', plan, '-w', self.root, '--outdir', bg)
         self.assertEqual(len(self.table(bg / 'background_plan.tsv')), 1)
 
     def test_target_download_failure_is_not_success(self):
@@ -93,7 +93,7 @@ class PortabilityTests(unittest.TestCase):
             fa.write_text('>existing\nACGT\n')
         self.fake_datasets(fail=True)
         out = self.root / 'downloaded.tsv'
-        result = self.run_tool('rrmg_download_genomes.sh', '--manifest', path, '--out-manifest', out, ok=False)
+        result = self.run_tool('mycospike_download_genomes.sh', '--manifest', path, '--out-manifest', out, ok=False)
         self.assertIn('Target genome download failed', result.stderr)
         self.assertFalse(out.exists())
 
@@ -106,7 +106,7 @@ class PortabilityTests(unittest.TestCase):
         (active / 'bin').mkdir()
         (active / 'bin/java').symlink_to(real)
         self.env['PATH'] = str(active / 'bin') + os.pathsep + self.env['PATH']
-        helper = shlex.quote(str(REPO / 'rrmg_environment.sh'))
+        helper = shlex.quote(str(REPO / 'scripts/mycospike_environment.sh'))
         command = 'set -eu; source ' + helper + '; printf "%s\\n%s\\n" "$JAVA_HOME" "$(command -v java)"'
         r = subprocess.run(['bash', '-c', command], env=self.env, text=True, capture_output=True, check=True)
         self.assertEqual(r.stdout.splitlines(), [str(active / 'lib/jvm'), str(active / 'bin/java')])

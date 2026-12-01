@@ -6,8 +6,8 @@
 本地逐段测试及出图见 [runbook.sh](../runbook.sh) 第 0–15 段；所有脚本统一通过 `CODE` 调用。
 `.gitattributes` 将文本文件固定为 LF，不需要更改 Windows Git 的全局 `core.autocrlf`。
 
-**运行入口：`rrmg run` 在当前环境直接运行任务。**
-激活环境后运行 `./rrmg_submit.sh step2 1-100`，默认顺序处理原 plan 中的 run_index 1–100。
+**运行入口：`mycospike stepN` 在当前环境直接运行任务。**
+激活环境后运行 `mycospike step2 1-100`，默认顺序处理原 plan 中的 run_index 1–100。
 不要在 HPC 登录节点直接执行重分析；把同一句命令放进自己的 PBS 作业。
 调度外壳和分析命令分开；普通PBS和array采用同一分析入口。
 
@@ -15,31 +15,30 @@
 
 ```bash
 conda activate fungamr_meta
-git clone https://github.com/CujoChenFuyoh/rrmg-fungal-spikein.git
-cd rrmg-fungal-spikein
-chmod +x rrmg_submit.sh rrmg_run_local.sh
+git clone https://github.com/CujoChenFuyoh/MycoSpike.git
+cd MycoSpike
 python -m pip install .
-rrmg --version
+mycospike --version
 export CODE="$PWD"
 export WD="$HOME/SpikeIN_local_test"
-rrmg init --workdir "$WD" --pipeline-dir "$CODE"
-export RRMG_CONFIG="$WD/rrmg_config.sh"
-nano "$RRMG_CONFIG"
-mkdir -p "$WD/input/rrmg" "$WD/ref" "$WD/temp" "$WD/result"
-rrmg doctor --config "$RRMG_CONFIG"
+mycospike init --workdir "$WD" --pipeline-dir "$CODE"
+export MYCOSPIKE_CONFIG="$WD/mycospike_config.sh"
+nano "$MYCOSPIKE_CONFIG"
+mkdir -p "$WD/input/mycospike" "$WD/ref" "$WD/temp" "$WD/result"
+mycospike doctor --config "$MYCOSPIKE_CONFIG"
 ```
 
-已有克隆目录时不要覆盖重克隆。已有配置时不要再次 init，直接指定 `RRMG_CONFIG`。
+已有克隆目录时不要覆盖重克隆。已有配置时不要再次 init，直接指定 `MYCOSPIKE_CONFIG`。
 pip 只安装流程代码，不安装分析工具，也不复制实验输入。也可从 Git URL 安装：
 
 ```bash
-python -m pip install 'git+https://github.com/CujoChenFuyoh/rrmg-fungal-spikein.git@main'
-rrmg init --workdir /path/to/SpikeIN
+python -m pip install 'git+https://github.com/CujoChenFuyoh/MycoSpike.git@main'
+mycospike init --workdir /path/to/SpikeIN
 ```
 
-不指定 `--pipeline-dir` 时，核心代码冻结到当前安装版本对应的 `.rrmg/core-<version>/`，防止以后的 pip 升级悄悄替换当前实验代码。
+不指定 `--pipeline-dir` 时，核心代码冻结到当前安装版本对应的 `.mycospike/core-<version>/`，防止以后的 pip 升级悄悄替换当前实验代码。
 Git URL 只能安装已经推送的代码；本地改动使用 `pip install .`。
-可用 `rrmg export /path/to/new_core` 导出带校验清单的核心代码和 examples；不会覆盖已有目录。
+可用 `mycospike export /path/to/new_core` 导出带校验清单的核心代码和 examples；不会覆盖已有目录。
 离线安装可先 `python -m pip wheel --no-deps . -w dist`，复制 wheel 后用 `pip install --no-index --no-deps 文件.whl`。
 正式分析固定已推送的 commit SHA 和测试过的 Conda explicit lock。
 
@@ -95,18 +94,18 @@ doctor 只做工具/基础路径检查，不证明样品数据完整；尚未生
 可用 prepare 脚本的 `--help` 查看自定义列名参数。
 
 ```bash
-source "$RRMG_CONFIG"
-python3 "$PIPELINE_DIR/rrmg_prepare_manifest.py" \
+source "$MYCOSPIKE_CONFIG"
+mycospike prepare-manifest \
   --input "$PIPELINE_DIR/examples/taxa_demo.tsv" \
-  --outdir "$WD/input/rrmg" --topN 2 \
+  --outdir "$WD/input/mycospike" --topN 2 \
   --target-name 'Aspergillus fumigatus' --target-taxid 330879 \
   --target-genome-id Afum --target-fasta "$WD/ref/Afum_Af293.fasta"
 
-bash "$PIPELINE_DIR/rrmg_download_genomes.sh" \
-  --manifest "$WD/input/rrmg/community_manifest.tsv" \
-  --out-manifest "$WD/input/rrmg/community_manifest.downloaded.tsv"
+mycospike download-genomes \
+  --manifest "$WD/input/mycospike/community_manifest.tsv" \
+  --out-manifest "$WD/input/mycospike/community_manifest.downloaded.tsv"
 
-cat "$WD/input/rrmg/download_failed.tsv"
+cat "$WD/input/mycospike/download_failed.tsv"
 test -s "$WD/ref/Afum_Af293.fasta"
 ```
 
@@ -123,23 +122,23 @@ manifest 的六列是 `genome_ID name taxid rel_abund fasta role`，实际以 Ta
 ## 4. 测试 genome 与生成小规模 plan
 
 ```bash
-source "$PIPELINE_DIR/rrmg_environment.sh"
-bash "$PIPELINE_DIR/rrmg_test_randomreadsmg_genomes.sh" \
-  --manifest "$WD/input/rrmg/community_manifest.downloaded.tsv" \
-  --out-manifest "$WD/input/rrmg/community_manifest.tested.tsv" \
+source "$PIPELINE_DIR/scripts/mycospike_environment.sh"
+mycospike test-genomes \
+  --manifest "$WD/input/mycospike/community_manifest.downloaded.tsv" \
+  --out-manifest "$WD/input/mycospike/community_manifest.tested.tsv" \
   -w "$WD" --test-pairs 200 --readlen 150 --seed 999
 
-python3 "$PIPELINE_DIR/rrmg_make_plan.py" \
-  --manifest "$WD/input/rrmg/community_manifest.tested.tsv" \
-  --out "$WD/input/rrmg/rrmg_permutation_plan.tsv" \
+mycospike --makeplan \
+  --manifest "$WD/input/mycospike/community_manifest.tested.tsv" \
+  --out "$WD/input/mycospike/mycospike_permutation_plan.tsv" \
   --sample-prefix Pilot_Afum \
   --target-name 'Aspergillus fumigatus' --target-taxid 330879 \
   --target-genome-id Afum --target-fasta "$WD/ref/Afum_Af293.fasta" \
   --target-abundances '0.01' --total-pairs '1000000' --seeds '1-2' --readlen 150
 
-python3 "$PIPELINE_DIR/rrmg_make_background_plan.py" \
-  --plan "$WD/input/rrmg/rrmg_permutation_plan.tsv" \
-  -w "$WD" --outdir "$WD/temp/rrmg_background" --background-seed 1000
+mycospike make-background-plan \
+  --plan "$WD/input/mycospike/mycospike_permutation_plan.tsv" \
+  -w "$WD" --outdir "$WD/temp/mycospike_background" --background-seed 1000
 ```
 
 结果是 1 个背景条件、2 个 permutation。兼容性测试会剔除失败背景并归一化；
@@ -157,28 +156,28 @@ Step1 会记录背景 FASTQ 的实际来源对数；Step2 对背景作精确、�
 ```bash
 conda activate fungamr_meta
 cd "$PIPELINE_DIR"
-./rrmg_submit.sh step1 1 -t 4 -m 4
-./rrmg_submit.sh step2 1-2 -t 1 -m 4
-./rrmg_submit.sh step3 1-2 -t 4 -m 16
-./rrmg_submit.sh step4 1-2 -t 4
-./rrmg_submit.sh step5 1-2 -t 4
+mycospike step1 1 -t 4 -m 4
+mycospike step2 1-2 -t 1 -m 4
+mycospike step3 1-2 -t 4 -m 16
+mycospike step4 1-2 -t 4
+mycospike step5 1-2 -t 4
 # 或在 Step3 后用 step45 1-2 一起做 Step4/5。
-# 可选：./rrmg_submit.sh step3b 1-2 -t 4
+# 可选：mycospike step3b 1-2 -t 4
 ```
 
 step1 的数字是 background plan 的 `bg_index`，其他步骤是原 permutation plan 的 `run_index`。
 不是 Seed、目标物种 ID，也不是包含表头的文件行号。单数字只跑一个 ID，省略则跑表中全部 ID。
 支持保留原编号的子集表；不自动重新编号。任何缺失/重复 ID 在开始计算前报错。
 `--dry-run` 只验证选择范围和入口，不会检查所有 FASTQ 是否完整。
-`rrmg_run_local.sh` 和 `rrmg run` 仍可用；三者共用同一核心分发逻辑。
+`mycospike run stepN` 仍作为兼容写法。
 `-t/--threads` 可在每次运行时覆盖该步骤的线程数。Step1/2 的
 `-m/--memory GB` 设置 BBMap Java heap，Step3 则设置 metaSPAdes 内存。
 内存值只要求为正整数，不设人为上限。Step3b/4/5/45 没有可靠的程序总内存
 参数，因此会拒绝 `--memory`，避免产生已经限制内存的错觉。PBS/Slurm 的实际
-内存仍由用户在调度脚本中申请，不能由 `rrmg_submit.sh` 代替。
+内存仍由用户在调度脚本中申请，不能由 `mycospike stepN` 代替。
 
 Step3 默认在 fastp QC 后使用 metaSPAdes `--only-assembler`，跳过 BayesHammer
-reads 纠错。在实际使用的 `rrmg_config.sh` 中通过以下参数控制：
+reads 纠错。在实际使用的 `mycospike_config.sh` 中通过以下参数控制：
 
 ```bash
 STEP3_ONLY_ASSEMBLER=1  # 默认：跳过 BayesHammer，不跳过 fastp
@@ -186,7 +185,7 @@ STEP3_ONLY_ASSEMBLER=1  # 默认：跳过 BayesHammer，不跳过 fastp
 ```
 
 老 config 没有该项时也默认 `1`。这与 `STEP3_SKIP_QC` 不同，后者才是跳过 fastp。
-模式写入 `asm/RRMG_ASSEMBLY_MODE` 和 `STEP3_SUCCESS`；模式改变，或旧 assembly 没有
+模式写入 `asm/MYCOSPIKE_ASSEMBLY_MODE` 和 `STEP3_SUCCESS`；模式改变，或旧 assembly 没有
 模式记录时，需显式用 Step3 `--force` 重建，不能把旧 contigs 自动改标为新模式。
 直接调用 Step3 脚本时使用 `--only-assembler`（默认）或 `--with-error-correction`。
 切换模式后重新收集结果和绘图输入；纠错与不纠错是不同处理条件，不默认检出性能等同。
@@ -195,14 +194,14 @@ STEP3_ONLY_ASSEMBLER=1  # 默认：跳过 BayesHammer，不跳过 fastp
 
 ```bash
 conda activate fungamr_meta
-./rrmg_submit.sh step2 1-100 -t 1 -m 4 --jobs 1
+mycospike step2 1-100 -t 1 -m 4 --jobs 1
 ```
 
 支持 array 时，每个子任务只运行自己的 ID：
 
 ```bash
 ROW="${PBS_ARRAY_INDEX:-${PBS_ARRAYID:-}}"
-./rrmg_submit.sh step2 "$ROW" -t 1 -m 4 --jobs 1
+mycospike step2 "$ROW" -t 1 -m 4 --jobs 1
 ```
 
 **不能写成 `1-$ROW`**，否则每个 array 子任务都会重复处理前面样品。
@@ -215,9 +214,9 @@ PBS 的 queue/account/resource 语法由用户按服务器调整，核心流程�
 
 ```bash
 conda activate fungamr_meta
-export RRMG_CONFIG=/path/to/existing/rrmg_config.sh
-rrmg run step2 11-20 -t 1 -m 4 --dry-run
-rrmg run step2 11-20 -t 1 -m 4 --jobs 1
+export MYCOSPIKE_CONFIG=/path/to/existing/mycospike_config.sh
+mycospike step2 11-20 -t 1 -m 4 --dry-run
+mycospike step2 11-20 -t 1 -m 4 --jobs 1
 # 相应完成后，按同样范围运行 step3，再 step45。
 ```
 

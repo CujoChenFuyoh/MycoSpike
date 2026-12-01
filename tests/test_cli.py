@@ -11,12 +11,12 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from rrmg_cli import cli
+from mycospike_cli import cli
 
 
 class CLITests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="rrmg-cli-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="mycospike-cli-test-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.out = io.StringIO()
@@ -30,11 +30,11 @@ class CLITests(unittest.TestCase):
         source = cli.core_root()
         names = cli.core_names()
         self.assertEqual(len(names), len(set(names)))
-        self.assertNotIn("rrmg_config.sh", names)
-        self.assertIn("rrmg_run_local.sh", names)
-        for p in source.glob("rrmg_*"):
-            if p.suffix in (".sh", ".pbs", ".py", ".R") and p.name != "rrmg_config.sh":
-                self.assertIn(p.name, names)
+        self.assertNotIn("mycospike_config.sh", names)
+        self.assertIn("scripts/mycospike_run_local.sh", names)
+        for p in (source / "scripts").glob("mycospike_*"):
+            if p.suffix in (".sh", ".pbs", ".py", ".R", ".ps1") and p.name != "mycospike_config.sh":
+                self.assertIn(p.relative_to(source).as_posix(), names)
         self.assertIn("runbook.sh", names)
         self.assertIn("RUNBOOK_FIGURES_README.txt", names)
         self.assertEqual((source / "VERSION").read_text().strip(), cli.__version__)
@@ -48,8 +48,8 @@ class CLITests(unittest.TestCase):
         self.assertEqual(self.call("export", target), 0)
         expected = cli.inventory(cli.core_root())
         self.assertEqual(cli.inventory(target), expected)
-        self.assertEqual(json.loads((target / "rrmg_core_manifest.json").read_text())["sha256"], expected)
-        self.assertFalse((target / "rrmg_config.sh").exists())
+        self.assertEqual(json.loads((target / "mycospike_core_manifest.json").read_text())["sha256"], expected)
+        self.assertFalse((target / "mycospike_config.sh").exists())
 
     def test_export_never_merges_existing_directory(self):
         target = self.root / "export"
@@ -62,33 +62,33 @@ class CLITests(unittest.TestCase):
 
     def test_init_keeps_input_plan_results_and_config(self):
         wd = self.root / "existing project"
-        p = wd / "input/rrmg/rrmg_permutation_plan.tsv"
+        p = wd / "input/mycospike/mycospike_permutation_plan.tsv"
         p.parent.mkdir(parents=True)
         p.write_text("original plan\n")
-        with patch.object(cli, "detected_settings", return_value={"RRMG_CONDA_ENV": "fungamr_meta"}):
+        with patch.object(cli, "detected_settings", return_value={"MYCOSPIKE_CONDA_ENV": "fungamr_meta"}):
             self.assertEqual(self.call("init", "--workdir", wd), 0)
-            config = wd / "rrmg_config.sh"
+            config = wd / "mycospike_config.sh"
             before = config.read_bytes()
             self.assertEqual(self.call("init", "--workdir", wd), 1)
         self.assertEqual(config.read_bytes(), before)
         self.assertEqual(p.read_text(), "original plan\n")
         self.assertFalse((wd / "temp").exists())
         self.assertFalse((wd / "result").exists())
-        self.assertTrue((wd / ".rrmg" / ("core-" + cli.__version__) / "rrmg_run_local.sh").is_file())
+        self.assertTrue((wd / ".mycospike" / ("core-" + cli.__version__) / "scripts/mycospike_run_local.sh").is_file())
 
     def test_init_can_bind_existing_original_checkout(self):
         wd = self.root / "work"
         with patch.object(cli, "detected_settings", return_value={}):
             self.assertEqual(self.call("init", "--workdir", wd, "--pipeline-dir", cli.core_root()), 0)
-        self.assertFalse((wd / ".rrmg").exists())
-        text = (wd / "rrmg_config.sh").read_text()
+        self.assertFalse((wd / ".mycospike").exists())
+        text = (wd / "mycospike_config.sh").read_text()
         self.assertIn("PIPELINE_DIR=" + shlex.quote(str(cli.core_root())), text)
 
     def test_init_quotes_spaces_and_shell_metacharacters(self):
         wd = self.root / "a b's;$literal"
         with patch.object(cli, "detected_settings", return_value={}):
             self.assertEqual(self.call("init", "--workdir", wd, "--pipeline-dir", cli.core_root()), 0)
-        line = next(s for s in (wd / "rrmg_config.sh").read_text().splitlines() if s.startswith("WD="))
+        line = next(s for s in (wd / "mycospike_config.sh").read_text().splitlines() if s.startswith("WD="))
         self.assertEqual(shlex.split(line), ["WD=" + str(wd.resolve())])
 
     def test_default_tool_paths_use_runtime_environment(self):
@@ -115,11 +115,11 @@ class CLITests(unittest.TestCase):
         config.write_text("# test\n")
         with patch.object(cli.sys, "platform", "linux"), patch.object(cli.shutil, "which", return_value="/bin/bash"), \
              patch.object(cli.os, "execvpe") as run:
-            self.assertEqual(self.call("run", "step2", "451-480", "-t", "1", "-m", "8", "--jobs", "1", "--dry-run", "--config", config), 0)
+            self.assertEqual(self.call("step2", "451-480", "-t", "1", "-m", "8", "--jobs", "1", "--dry-run", "--config", config), 0)
         name, argv, env = run.call_args.args
         self.assertEqual(name, "bash")
-        self.assertEqual(argv[4:], [str(config.resolve()), "rrmg_run_local.sh", "step2", "451-480", "--threads", "1", "--memory", "8", "--jobs", "1", "--dry-run"])
-        self.assertEqual(env["RRMG_CONFIG"], str(config.resolve()))
+        self.assertEqual(argv[4:], [str(config.resolve()), "scripts/mycospike_run_local.sh", "step2", "451-480", "--threads", "1", "--memory", "8", "--jobs", "1", "--dry-run"])
+        self.assertEqual(env["MYCOSPIKE_CONFIG"], str(config.resolve()))
         self.assertNotIn("qsub", argv)
         self.assertNotIn("--force", argv)
 
@@ -132,7 +132,7 @@ class CLITests(unittest.TestCase):
         wd = self.root / "project"
         with patch.object(cli, "detected_settings", return_value={"JAVA_BIN": "", "JAVA_HOME": ""}):
             self.assertEqual(self.call("init", "--workdir", wd), 0)
-        text = (wd / "rrmg_config.sh").read_text()
+        text = (wd / "mycospike_config.sh").read_text()
         self.assertIn('JAVA_BIN="${JAVA_BIN:-}"', text)
         self.assertIn('JAVA_HOME="${JAVA_HOME:-}"', text)
 
@@ -145,14 +145,14 @@ class CLITests(unittest.TestCase):
         first.write_text("first")
         second.write_text("second")
         args = cli.parser().parse_args(["run", "step3", "1", "--config", str(first)])
-        with patch.dict(os.environ, {"RRMG_CONFIG": str(second)}):
+        with patch.dict(os.environ, {"MYCOSPIKE_CONFIG": str(second)}):
             self.assertEqual(cli.config_path(args), first.resolve())
             args.config = None
             self.assertEqual(cli.config_path(args), second.resolve())
         args.workdir = self.root
-        (self.root / "rrmg_config.sh").write_text("local")
+        (self.root / "mycospike_config.sh").write_text("local")
         with patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(cli.config_path(args), self.root / "rrmg_config.sh")
+            self.assertEqual(cli.config_path(args), self.root / "mycospike_config.sh")
 
     def test_invalid_selection_fails_before_launch(self):
         config = self.root / "config.sh"
@@ -168,13 +168,22 @@ class CLITests(unittest.TestCase):
 
     def test_script_arguments_and_failure_status_are_preserved(self):
         with patch.object(cli.subprocess, "call", return_value=7) as call:
-            self.assertEqual(self.call("script", "rrmg_make_plan.py", "--", "--manifest", "a b.tsv"), 7)
+            self.assertEqual(self.call("script", "mycospike_make_plan.py", "--", "--manifest", "a b.tsv"), 7)
         self.assertEqual(call.call_args.args[0][-2:], ["--manifest", "a b.tsv"])
 
     def test_script_cannot_escape_allowlist(self):
         with patch.object(cli.subprocess, "call") as call:
             self.assertEqual(self.call("script", "../../foreign.py"), 1)
         call.assert_not_called()
+
+    def test_named_utilities_forward_arguments_and_exit_code(self):
+        for alias, file in (("--makeplan", "mycospike_make_plan.py"),
+                            ("collect", "mycospike_collect_figure_data.sh")):
+            with patch.object(cli.subprocess, "call", return_value=7) as call:
+                self.assertEqual(self.call(alias, "--example", "a b.tsv"), 7)
+            _, path, *arguments = call.call_args.args[0]
+            self.assertEqual(Path(path), cli.core_root() / "scripts" / file)
+            self.assertEqual(arguments, ["--example", "a b.tsv"])
 
     def test_core_lookup_reports_broken_installation(self):
         with patch.object(cli, "core_names", return_value=["NOT_A_REAL_CORE_FILE"]):
@@ -187,7 +196,7 @@ class CLITests(unittest.TestCase):
         with patch.object(cli.sys, "platform", "linux"), patch.object(cli.shutil, "which", return_value="bash"), \
              patch.object(cli.os, "execvpe") as execute:
             self.assertEqual(self.call("doctor", "--config", config), 0)
-        self.assertEqual(execute.call_args.args[1][-1], "rrmg_preflight.sh")
+        self.assertEqual(execute.call_args.args[1][-1], "scripts/mycospike_preflight.sh")
 
 
 if __name__ == "__main__":

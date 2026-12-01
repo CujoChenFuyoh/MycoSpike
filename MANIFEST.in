@@ -1,31 +1,32 @@
 include VERSION README.md CHANGELOG.md environment.yml .gitattributes .gitignore
 include README.zh-CN.md
-include rrmg_config.example.sh
-include rrmg_run_local.sh rrmg_submit.sh rrmg_preflight.sh
-include rrmg_run_one.sh rrmg_environment.sh
-include rrmg_mix_paired_fastq.py
-include rrmg_pileup_base_counts.py rrmg_gene_evidence.py rrmg_backfill_cyp51a_evidence.sh
-include runbook.sh RUNBOOK_FIGURES_README.txt rrmg_windows_r.sh rrmg_plot_all_windows.ps1
-include rrmg_plot_preview.R rrmg_plot_alignment.R rrmg_plot_common.R rrmg_prepare_alignment_inputs.py
+include scripts/mycospike_config.example.sh scripts/mycospike_audit_pilot.py
+include scripts/mycospike_run_local.sh scripts/mycospike_submit.sh scripts/mycospike_preflight.sh
+include scripts/mycospike_run_one.sh scripts/mycospike_environment.sh
+include scripts/mycospike_mix_paired_fastq.py
+include scripts/mycospike_pileup_base_counts.py scripts/mycospike_gene_evidence.py scripts/mycospike_backfill_cyp51a_evidence.sh
+include runbook.sh RUNBOOK_FIGURES_README.txt scripts/mycospike_windows_r.sh scripts/mycospike_plot_all_windows.ps1
+include scripts/mycospike_plot_preview.R scripts/mycospike_plot_alignment.R scripts/mycospike_plot_common.R scripts/mycospike_prepare_alignment_inputs.py
 recursive-include examples *.sh *.pbs *.tsv *.md
 recursive-include pbs_example *.pbs *.md
-include rrmg_prepare_manifest.py rrmg_download_genomes.sh rrmg_test_randomreadsmg_genomes.sh
-include rrmg_make_plan.py rrmg_make_background_plan.py
-include rrmg_step1_make_background_reads.sh
-include rrmg_step2_make_target_and_merge.sh
-include rrmg_step3_downstream_analysis.sh
-include rrmg_step3b_vamb_binning.sh
-include rrmg_step4_5_supplementary_downstream.sh
-include rrmg_step4_reads_to_gene_depth.sh rrmg_step5_afum_target_reads_genome_cov.sh
-include rrmg_genome_coverage.py
-include rrmg_collect_map_results.py rrmg_collect_reads_to_gene_depth.py rrmg_collect_afum_genome_cov.py
-include rrmg_collect_vamb_results.py rrmg_collect_supplementary_downstream.sh
-include rrmg_collect_figure_data.py rrmg_collect_figure_data.sh
-include rrmg_evaluate_vamb_bins.py
+include scripts/mycospike_prepare_manifest.py scripts/mycospike_download_genomes.sh scripts/mycospike_test_randomreadsmg_genomes.sh
+include scripts/mycospike_make_plan.py scripts/mycospike_make_background_plan.py
+include scripts/mycospike_step1_make_background_reads.sh
+include scripts/mycospike_step2_make_target_and_merge.sh
+include scripts/mycospike_step3_downstream_analysis.sh
+include scripts/mycospike_step3b_vamb_binning.sh
+include scripts/mycospike_step4_5_supplementary_downstream.sh
+include scripts/mycospike_step4_reads_to_gene_depth.sh scripts/mycospike_step5_afum_target_reads_genome_cov.sh
+include scripts/mycospike_genome_coverage.py
+include scripts/mycospike_collect_map_results.py scripts/mycospike_collect_reads_to_gene_depth.py scripts/mycospike_collect_afum_genome_cov.py
+include scripts/mycospike_collect_vamb_results.py scripts/mycospike_collect_supplementary_downstream.sh
+include scripts/mycospike_collect_figure_data.py scripts/mycospike_collect_figure_data.sh
+include scripts/mycospike_evaluate_vamb_bins.py
 recursive-include docs *.md
 recursive-include .github *.yml *.yaml
 recursive-include tests *.py *.sh *.R
-recursive-include src/rrmg_cli *.py *.txt
+recursive-include src/mycospike_cli *.py *.txt
+exclude mycospike_config.sh
 exclude rrmg_config.sh
 prune input
 prune ref
@@ -34,5 +35,6 @@ prune result
 prune logs
 prune figure_data
 prune figure_output
+prune .mycospike
 prune .rrmg
 global-exclude __pycache__ *.py[cod]

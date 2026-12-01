@@ -2,9 +2,9 @@
 
 ## 命令没有提交PBS
 
-这是当前入口的设计：`rrmg run` / `rrmg_submit.sh` 在当前环境执行。
+这是当前入口的设计：`mycospike run` / `mycospike_submit.sh` 在当前环境执行。
 需要排队时，用自己站点的外壳提交；参考 `pbs_example/`。
-0.3.2已移除根目录五个旧 `_array.pbs`；请使用通用模板调用 `rrmg run`。
+0.3.2已移除根目录五个旧 `_array.pbs`；请使用通用模板调用 `mycospike run`。
 
 ## 计划被拒绝
 
@@ -32,7 +32,7 @@ Step3和所需Step4/5重建的顺序处理，不能把新reads与旧QC/assembly�
 0.3.2的Step3长度计算已忽略FASTA空白字符；LF和CRLF输入采用相同的实际碱基数。
 此修复不改变contig命中、PAF区间、MAPQ规则或组装结果。仅安装更新不会修正旧汇总表：
 已有结果需要保留reads、QC和assembly，重新生成contig比对汇总、收集表及受影响的统计图。
-不要直接用 `rrmg run step3 --force` 代替仅重比对，因为它会重建assembly。
+不要直接用 `mycospike step3 --force` 代替仅重比对，因为它会重建assembly。
 
 ## 位点文件报目录、空路径或坐标错误
 
@@ -49,6 +49,6 @@ codon坐标与参考碱基，并输出排除原因；不使用氨基酸位置乘
 
 ## Windows R
 
-Linux原生R直接运行 `.R`；WSL调用Windows R时使用 `rrmg_windows_r.sh`。
+Linux原生R直接运行 `.R`；WSL调用Windows R时使用 `mycospike_windows_r.sh`。
 可显式设置 `WIN_RSCRIPT` 和可选 `WIN_R_LIB`。不指定库时采用Windows R自己的库配置。
 具体检查命令和依赖见绘图说明。不要让Linux R加载Windows编译的包。

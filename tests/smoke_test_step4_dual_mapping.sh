@@ -10,11 +10,11 @@ for tool in minimap2 samtools python3; do
   fi
 done
 
-ROOT="$(mktemp -d "${TMPDIR:-/tmp}/rrmg-step4-dual.XXXXXX")"
+ROOT="$(mktemp -d "${TMPDIR:-/tmp}/mycospike-step4-dual.XXXXXX")"
 trap 'rm -rf -- "$ROOT"' EXIT
 WD="$ROOT/work"
-RUN="$WD/temp/rrmg_permutation/Pilot__Seed1"
-mkdir -p "$WD/input/rrmg" "$WD/ref" "$RUN/design" "$RUN/qc" "$RUN/reads"
+RUN="$WD/temp/mycospike_permutation/Pilot__Seed1"
+mkdir -p "$WD/input/mycospike" "$WD/ref" "$RUN/design" "$RUN/qc" "$RUN/reads"
 
 python3 - "$WD" <<'PY'
 import gzip
@@ -24,11 +24,11 @@ import sys
 from pathlib import Path
 
 wd = Path(sys.argv[1])
-run = wd / "temp/rrmg_permutation/Pilot__Seed1"
+run = wd / "temp/mycospike_permutation/Pilot__Seed1"
 rng = random.Random(1729)
 gene = "".join(rng.choice("ACGT") for _ in range(650))
 (wd / "ref/gene.fasta").write_text(">CYP51A_toy\n" + gene + "\n", encoding="utf-8")
-(wd / "input/rrmg/plan.tsv").write_text(
+(wd / "input/mycospike/plan.tsv").write_text(
     "run_index\trun_id\tsample\ttarget_abundance\ttotal_pairs\tseed\ttarget_genome_id\n"
     "1\tPilot__Seed1\tPilot\t0.4\t10\t1\tTarget\n",
     encoding="utf-8",
@@ -80,8 +80,8 @@ generation = "0123456789abcdef0123456789abcdef"
 (run / "qc/Pilot.Seed1.mix_generation.txt").write_text(generation + "\n", encoding="utf-8")
 PY
 
-THREADS=2 bash "$REPO/rrmg_step4_reads_to_gene_depth.sh" \
-  "$WD/input/rrmg/plan.tsv" 1 -w "$WD" -gene "$WD/ref/gene.fasta"
+THREADS=2 bash "$REPO/scripts/mycospike_step4_reads_to_gene_depth.sh" \
+  "$WD/input/mycospike/plan.tsv" 1 -w "$WD" -gene "$WD/ref/gene.fasta"
 
 for prefix in reads_to_GENE target_only_reads_to_GENE; do
   for suffix in coverage_summary.tsv depth.tsv paf.gz base_counts.raw.tsv.gz base_counts.q20.tsv.gz; do
@@ -111,14 +111,14 @@ MIXED_BAM_STAT="$(stat -c '%s:%Y' "$RUN/readmap/reads_to_GENE.bam")"
 MIXED_BAM_HASH="$(sha256sum "$RUN/readmap/reads_to_GENE.bam" | awk '{print $1}')"
 # Missing evidence must not turn the complete mapping into a FASTQ remap.
 rm -f "$RUN/readmap/reads_to_GENE.base_counts.q20.tsv.gz"*
-THREADS=2 bash "$REPO/rrmg_step4_reads_to_gene_depth.sh" \
-  "$WD/input/rrmg/plan.tsv" 1 -w "$WD" -gene "$WD/ref/gene.fasta"
+THREADS=2 bash "$REPO/scripts/mycospike_step4_reads_to_gene_depth.sh" \
+  "$WD/input/mycospike/plan.tsv" 1 -w "$WD" -gene "$WD/ref/gene.fasta"
 test -s "$RUN/readmap/reads_to_GENE.base_counts.q20.tsv.gz"
 test "$MIXED_BAM_STAT" = "$(stat -c '%s:%Y' "$RUN/readmap/reads_to_GENE.bam")"
 test "$MIXED_BAM_HASH" = "$(sha256sum "$RUN/readmap/reads_to_GENE.bam" | awk '{print $1}')"
 rm -f "$RUN/readmap/target_only_reads_to_GENE."*
-THREADS=2 bash "$REPO/rrmg_step4_reads_to_gene_depth.sh" \
-  "$WD/input/rrmg/plan.tsv" 1 -w "$WD" -gene "$WD/ref/gene.fasta"
+THREADS=2 bash "$REPO/scripts/mycospike_step4_reads_to_gene_depth.sh" \
+  "$WD/input/mycospike/plan.tsv" 1 -w "$WD" -gene "$WD/ref/gene.fasta"
 test "$MIXED_HASH" = "$(sha256sum "$RUN/readmap/reads_to_GENE.coverage_summary.tsv" | awk '{print $1}')"
 test -s "$RUN/readmap/target_only_reads_to_GENE.coverage_summary.tsv"
 
